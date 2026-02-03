@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agropecuaria María Bonita SAS - Acceso</title>
+    <link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Decoration / Info Column -->
+        <div class="info-section">
+            <h1>Agropecuaria María Bonita</h1>
+            <p>Gestiona tus cultivos de Aguacate Hass con eficiencia y precisión.</p>
+        </div>
+
+        <!-- Form Column -->
+        <div class="form-section">
+            <div id="login-form-wrapper" class="form-wrapper">
+                <div class="form-header">
+                    <h2>Bienvenido</h2>
+                    <p>Ingresa para acceder a tus registros</p>
+                </div>
+                <form id="loginForm">
+                    <div class="input-group">
+                        <input type="email" id="loginEmail" placeholder=" " required>
+                        <label for="loginEmail">Correo Electrónico</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" id="loginPassword" placeholder=" " required>
+                        <label for="loginPassword">Contraseña</label>
+                    </div>
+                    <p id="loginError" class="error-message">Error al iniciar sesión</p>
+                    <button type="submit" class="btn-primary">Iniciar Sesión</button>
+                    <div class="switch-form">
+                        ¿No tienes cuenta? <a onclick="toggleForms()">Regístrate aquí</a>
+                    </div>
+                </form>
+            </div>
+
+            <div id="register-form-wrapper" class="form-wrapper hidden">
+                <div class="form-header">
+                    <h2>Crear Cuenta</h2>
+                    <p>Únete a nuestra plataforma</p>
+                </div>
+                <form id="registerForm">
+                    <div class="input-group">
+                        <input type="text" id="regName" placeholder=" " required>
+                        <label for="regName">Nombre Completo</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="email" id="regEmail" placeholder=" " required>
+                        <label for="regEmail">Correo Electrónico</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" id="regPassword" placeholder=" " required>
+                        <label for="regPassword">Contraseña</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" id="regConfirmPassword" placeholder=" " required>
+                        <label for="regConfirmPassword">Confirmar Contraseña</label>
+                    </div>
+                    <p id="registerError" class="error-message">Error en el registro</p>
+                    <button type="submit" class="btn-primary">Registrarse</button>
+                    <div class="switch-form">
+                        ¿Ya tienes cuenta? <a onclick="toggleForms()">Inicia sesión aquí</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+
+    <!-- App Scripts -->
+    <script type="module" src="../js/firebase-config.js"></script>
+    <script type="module" src="../js/auth.js"></script>
+
+    <script>
+        // Simple UI toggle script
+        function toggleForms() {
+            const login = document.getElementById('login-form-wrapper');
+            const register = document.getElementById('register-form-wrapper');
+
+            if (login.classList.contains('hidden')) {
+                login.classList.remove('hidden');
+                register.classList.add('hidden');
+            } else {
+                login.classList.add('hidden');
+                register.classList.remove('hidden');
+            }
+        }
+        window.toggleForms = toggleForms; // Make global for onclick
+    </script>
+</body>
+
+</html>

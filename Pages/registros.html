@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registros - Agropecuaria María Bonita</title>
+    <link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme.js"></script>
+</head>
+
+<body class="dashboard-body">
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="dashboard.html"
+                style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-arrow-left"></i> Volver al Dashboard
+            </a>
+        </div>
+        <div class="nav-profile">
+            <span>Registros y Documentos</span>
+        </div>
+    </nav>
+
+    <!-- Drive Container -->
+    <main class="drive-container">
+        <!-- 
+            IMPORTANTE: Debes reemplazar 'FOLDER_ID_AQUI' con el ID de tu carpeta de Google Drive.
+            Para obtener el ID:
+            1. Abre tu carpeta en Google Drive.
+            2. Mira la URL: drive.google.com/drive/folders/1abcDEfg...
+            3. Copia el código que está después de 'folders/' (ej: 1abcDEfg...)
+        -->
+        <iframe src="https://drive.google.com/embeddedfolderview?id=1EKQzBxVlJC3cNTggArgFp8ZwQBLUPhJ1#list" width="100%"
+            height="100%" frameborder="0" allowfullscreen>
+        </iframe>
+    </main>
+
+    <!-- Auth Check Script -->
+    <script type="module">
+        import { auth } from '../js/firebase-config.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "index.html";
+            }
+        });
+    </script>
+</body>
+
+</html>

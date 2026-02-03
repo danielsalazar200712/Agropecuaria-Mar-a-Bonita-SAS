@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración - Agropecuaria María Bonita</title>
+    <link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <!-- Theme logic - Must be before body to prevent flash -->
+    <script src="../js/theme.js"></script>
+</head>
+
+<body class="dashboard-body">
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="dashboard.html"
+                style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-arrow-left"></i> Volver al Dashboard
+            </a>
+        </div>
+        <div class="nav-profile">
+            <span>Configuración</span>
+        </div>
+    </nav>
+
+    <!-- Content Container -->
+    <main class="dashboard-container">
+
+        <div class="module-card"
+            style="width: 100%; max-width: 600px; margin: 0 auto; cursor: default; transform: none;">
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 30px;">
+                <div class="card-icon" style="margin: 0; width: 50px; height: 50px; font-size: 1.5rem;">
+                    <i class="fa-solid fa-gear"></i>
+                </div>
+                <div>
+                    <h3 style="margin: 0;">Preferencias</h3>
+                    <p style="margin: 0;">Personaliza tu experiencia</p>
+                </div>
+            </div>
+
+            <!-- Dark Mode Toggle -->
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--border-color);">
+                <div>
+                    <h4 style="font-size: 1.1rem; color: var(--text-color); margin-bottom: 5px;">Modo Oscuro</h4>
+                    <p style="font-size: 0.9rem; color: var(--text-light);">Cambia la apariencia a tonos oscuros para
+                        descansar la vista.</p>
+                </div>
+
+                <label class="switch" style="position: relative; display: inline-block; width: 60px; height: 34px;">
+                    <input type="checkbox" id="themeToggle">
+                    <span class="slider round"
+                        style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px;"></span>
+                </label>
+            </div>
+
+            <!-- Future Settings (Placeholders) -->
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; padding: 20px 0; opacity: 0.5;">
+                <div>
+                    <h4 style="font-size: 1.1rem; color: var(--text-color); margin-bottom: 5px;">Notificaciones</h4>
+                    <p style="font-size: 0.9rem; color: var(--text-light);">Recibir alertas de tareas (Próximamente)</p>
+                </div>
+                <label class="switch" style="position: relative; display: inline-block; width: 60px; height: 34px;">
+                    <input type="checkbox" disabled>
+                    <span class="slider round"
+                        style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #eee; transition: .4s; border-radius: 34px;"></span>
+                </label>
+            </div>
+
+        </div>
+
+    </main>
+
+    <style>
+        /* Deslizador del switch (Inline para no ensuciar style.css demasiado) */
+        .slider.round:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: var(--primary-color);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(26px);
+        }
+    </style>
+
+    <!-- Auth Check Script -->
+    <script type="module">
+        import { auth } from '../js/firebase-config.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "index.html";
+            }
+        });
+    </script>
+
+    <!-- Theme Toggle Logic -->
+    <script>
+        const toggle = document.getElementById('themeToggle');
+
+        // Set initial state based on body class (applied by theme.js in head)
+        if (document.body.classList.contains('dark-mode')) {
+            toggle.checked = true;
+        }
+
+        toggle.addEventListener('change', () => {
+            window.toggleTheme();
+        });
+    </script>
+</body>
+
+</html>

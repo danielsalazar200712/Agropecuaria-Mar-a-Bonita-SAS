@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Agropecuaria María Bonita</title>
+    <link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme.js"></script>
+</head>
+
+<body class="dashboard-body">
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fa-solid fa-leaf"></i> María Bonita SAS
+        </div>
+        <div class="nav-profile">
+            <span id="welcomeMessage">Cargando...</span>
+            <button id="logoutBtn" class="btn-logout" title="Cerrar Sesión">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="dashboard-container">
+
+        <!-- Welcome Hero -->
+        <header class="dashboard-hero">
+            <h1 id="heroTitle">Bienvenido</h1>
+            <p>Gestiona tu unidad productiva de Aguacate Hass de manera eficiente.</p>
+        </header>
+
+        <!-- Grid of Modules -->
+        <div class="modules-grid">
+
+            <!-- Card 1: Registros -->
+            <a href="registros.html" class="module-card">
+                <div class="card-icon"><i class="fa-solid fa-clipboard-list"></i></div>
+                <h3>Registros de Campo</h3>
+                <p>Ingresa y consulta las labores diarias del cultivo.</p>
+            </a>
+
+            <!-- Card 2: Google Drive -->
+            <a href="https://drive.google.com" target="_blank" class="module-card">
+                <div class="card-icon"><i class="fa-brands fa-google-drive"></i></div>
+                <h3>Archivos en Drive</h3>
+                <p>Accede a tus documentos históricos y respaldos.</p>
+            </a>
+
+            <!-- Card 3: Simplifica -->
+            <a href="simplifica.html" class="module-card">
+                <div class="card-icon"><i class="fa-solid fa-seedling"></i></div>
+                <h3>SimplifICA</h3>
+                <p>Accede a la plataforma oficial del ICA.</p>
+            </a>
+
+            <!-- Card 4: Configuración -->
+            <a href="configuracion.html" class="module-card">
+                <div class="card-icon"><i class="fa-solid fa-gear"></i></div>
+                <h3>Configuración</h3>
+                <p>Administra usuarios y preferencias.</p>
+            </a>
+        </div>
+    </main>
+
+    <!-- Firebase & Auth Scripts -->
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+
+    <script type="module">
+        import { auth, db } from '../js/firebase-config.js';
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // Verify Login State
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                // User is signed in
+                console.log("Usuario autenticado:", user.uid);
+
+                // Get User Data for personalized welcome
+                try {
+                    const docRef = doc(db, "users", user.uid);
+                    const docSnap = await getDoc(docRef);
+
+                    if (docSnap.exists()) {
+                        const userData = docSnap.data();
+                        const name = userData.name || user.email.split('@')[0];
+                        document.getElementById('welcomeMessage').textContent = `Hola, ${name}`;
+                        document.getElementById('heroTitle').innerText = `¡Bienvenido de nuevo, ${name}!`;
+                    } else {
+                        document.getElementById('welcomeMessage').textContent = user.email;
+                    }
+                } catch (error) {
+                    console.error("Error obteniendo datos:", error);
+                    document.getElementById('welcomeMessage').textContent = user.email;
+                }
+
+            } else {
+                // User is signed out, redirect to login
+                window.location.href = "index.html";
+            }
+        });
+
+        // Logout Logout
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            signOut(auth).then(() => {
+                window.location.href = "index.html";
+            }).catch((error) => {
+                console.error("Error al salir:", error);
+            });
+        });
+    </script>
+</body>
+
+</html>
