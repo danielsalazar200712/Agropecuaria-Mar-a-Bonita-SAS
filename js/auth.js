@@ -36,7 +36,7 @@ if (registerForm) {
             console.log("Usuario registrado con éxito:", user.uid);
             // alert("Cuenta creada con éxito. ¡Bienvenido!");
             // Redirigir al dashboard o página principal
-            window.location.href = "dashboard.html";
+            window.location.href = "Pages/dashboard.html";
 
         } catch (error) {
             console.error("Error en registro:", error);
@@ -70,7 +70,7 @@ if (loginForm) {
 
             // alert("Inicio de sesión exitoso");
             // Redirigir al dashboard
-            window.location.href = "dashboard.html";
+            window.location.href = "Pages/dashboard.html";
 
         } catch (error) {
             console.error("Error en login:", error);
