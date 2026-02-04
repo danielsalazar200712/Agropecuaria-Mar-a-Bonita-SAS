@@ -11,9 +11,12 @@ const themeConfig = {
 // Función para aplicar el tema
 function applyTheme(isDark) {
     if (isDark) {
-        document.body.classList.add(themeConfig.darkClass);
+        document.documentElement.classList.add(themeConfig.darkClass);
+        // Opcional: Para compatibilidad si algún CSS depende de body (aunque recomendados migrar a html)
+        if (document.body) document.body.classList.add(themeConfig.darkClass);
     } else {
-        document.body.classList.remove(themeConfig.darkClass);
+        document.documentElement.classList.remove(themeConfig.darkClass);
+        if (document.body) document.body.classList.remove(themeConfig.darkClass);
     }
 }
 
@@ -29,13 +32,13 @@ function initTheme() {
 
 // Alternar tema (para usar desde el botón)
 function toggleTheme() {
-    const isDark = document.body.classList.contains(themeConfig.darkClass);
+    const isDark = document.documentElement.classList.contains(themeConfig.darkClass);
     if (isDark) {
-        document.body.classList.remove(themeConfig.darkClass);
+        applyTheme(false);
         localStorage.setItem(themeConfig.storageKey, 'light');
         return false; // Ahora es light
     } else {
-        document.body.classList.add(themeConfig.darkClass);
+        applyTheme(true);
         localStorage.setItem(themeConfig.storageKey, 'dark');
         return true; // Ahora es dark
     }

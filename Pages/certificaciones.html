@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificaciones - Agropecuaria María Bonita</title>
+    <link rel="icon" type="image/png" href="../images/favicon_new.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme.js"></script>
+    <script src="../js/utils.js"></script>
+</head>
+
+<body class="dashboard-body">
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="dashboard.html"
+                style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-arrow-left"></i> Volver al Dashboard
+            </a>
+        </div>
+        <div class="nav-profile">
+            <span>Registro ICA</span>
+        </div>
+    </nav>
+
+    <!-- Document Container -->
+    <main class="drive-container"
+        style="display: flex; flex-direction: column; min-height: calc(100vh - 80px); padding-bottom: 40px;">
+
+        <!-- Header -->
+        <div style="padding: 20px 20px 0 20px; text-align: center;">
+            <h2 style="color: var(--primary-dark); margin-bottom: 5px;">Certificado de Registro de Predio</h2>
+            <p style="color: var(--text-light);">Instituto Colombiano Agropecuario (ICA)</p>
+        </div>
+
+        <!-- Visor del Documento -->
+        <div id="viewerContainer" style="flex: 1; width: 100%; max-width: 1000px; margin: 20px auto; padding: 0 20px;">
+            <!-- El iframe se generará dinámicamente -->
+            <div id="noDocumentMessage"
+                style="text-align: center; padding: 40px; background: white; border-radius: 10px; box-shadow: var(--shadow-sm);">
+                <i class="fa-solid fa-file-pdf" style="font-size: 3rem; color: #ccc; margin-bottom: 20px;"></i>
+                <p>No hay documento cargado actualmente.</p>
+                <p style="font-size: 0.9rem; color: var(--text-light);">Sube tu Registro ICA abajo para visualizarlo
+                    aquí.</p>
+            </div>
+
+            <iframe id="docFrame" class="hidden" src="" width="100%" height="600px"
+                style="border: none; border-radius: 10px; box-shadow: var(--shadow-md); background: white;"
+                allow="autoplay">
+            </iframe>
+        </div>
+
+        <!-- Área de Carga -->
+        <div class="upload-container">
+            <h3 style="margin-bottom: 15px; color: var(--text-color);">Actualizar Documento</h3>
+            <div class="upload-box" id="dropZone">
+                <input type="file" id="fileInput" class="file-input" accept=".pdf,.jpg,.jpeg,.png">
+                <div id="uploadContent">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <p>Arrastra tu archivo aquí o <strong>haz clic para seleccionar</strong></p>
+                    <p style="font-size: 0.8rem; margin-top: 5px; color: #999;">PDF, JPG o PNG (Max 5MB)</p>
+                </div>
+            </div>
+
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p id="statusMessage" class="status-message"></p>
+        </div>
+
+    </main>
+
+    <!-- Scripts -->
+    <script type="module">
+        import { auth, db, storage } from '../js/firebase-config.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+
+        const viewerContainer = document.getElementById('viewerContainer');
+        const docFrame = document.getElementById('docFrame');
+        const noDocMsg = document.getElementById('noDocumentMessage');
+
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+        const statusMessage = document.getElementById('statusMessage');
+
+        let currentUser = null;
+
+        // Auth & Load State
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = "index.html";
+                return;
+            }
+            currentUser = user;
+            loadCurrentDocument();
+        });
+
+        // Cargar documento actual desde Firestore
+        async function loadCurrentDocument() {
+            try {
+                // Usamos un documento único para la configuración de la empresa/predio
+                const docRef = doc(db, "company_data", "certificaciones");
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists() && docSnap.data().ica_url) {
+                    const url = docSnap.data().ica_url;
+                    displayDocument(url);
+                }
+            } catch (error) {
+                console.error("Error cargando documento:", error);
+            }
+        }
+
+        function displayDocument(url) {
+            noDocMsg.classList.add('hidden');
+            docFrame.classList.remove('hidden');
+
+            // Para visualización robusta de PDFs externos
+            docFrame.src = url;
+        }
+
+        // Manejo de Subida
+        fileInput.addEventListener('change', handleFileSelect);
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Validar tamaño (5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                showStatus("El archivo es demasiado grande (Máx 5MB)", "error");
+                return;
+            }
+
+            uploadFile(file);
+        }
+
+        async function uploadFile(file) {
+            if (!currentUser) return;
+
+            showStatus("Subiendo archivo...", "normal");
+            progressBar.style.display = 'block';
+            progressFill.style.width = '0%';
+
+            // Crear referencia
+            const storageRef = ref(storage, `certificaciones/registro_ica_${Date.now()}_${file.name}`);
+            const uploadTask = uploadBytesResumable(storageRef, file);
+
+            uploadTask.on('state_changed',
+                (snapshot) => {
+                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                    progressFill.style.width = progress + '%';
+                },
+                (error) => {
+                    console.error("Error subida:", error);
+                    showStatus("Error al subir el archivo", "error");
+                    progressBar.style.display = 'none';
+                },
+                async () => {
+                    // Subida completada
+                    try {
+                        const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+
+                        // Guardar en Firestore
+                        await setDoc(doc(db, "company_data", "certificaciones"), {
+                            ica_url: downloadURL,
+                            updatedBy: currentUser.uid,
+                            updatedAt: new Date().toISOString(),
+                            fileName: file.name
+                        }, { merge: true });
+
+                        showStatus("Documento actualizado correctamente", "success");
+                        setTimeout(() => {
+                            progressBar.style.display = 'none';
+                            statusMessage.textContent = "";
+                        }, 3000);
+
+                        // Actualizar vista
+                        displayDocument(downloadURL);
+
+                    } catch (error) {
+                        console.error("Error post-subida:", error);
+                        showStatus("Error al guardar referencia", "error");
+                    }
+                }
+            );
+        }
+
+        function showStatus(msg, type) {
+            statusMessage.textContent = msg;
+            statusMessage.className = "status-message";
+            if (type === 'success') statusMessage.classList.add('status-success');
+            if (type === 'error') statusMessage.classList.add('status-error');
+        }
+
+        // Drag & Drop visual effects
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--primary-color)';
+            dropZone.style.background = 'rgba(46, 125, 50, 0.1)';
+        });
+
+        dropZone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--border-color)';
+            dropZone.style.background = 'var(--bg-color)';
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--border-color)';
+            dropZone.style.background = 'var(--bg-color)';
+
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect({ target: { files: e.dataTransfer.files } });
+            }
+        });
+
+    </script>
+</body>
+
+</html>

@@ -69,8 +69,14 @@ if (loginForm) {
             console.log("Sesión iniciada:", userCredential.user.uid);
 
             // alert("Inicio de sesión exitoso");
-            // Redirigir al dashboard
-            window.location.href = "Pages/dashboard.html";
+
+            // Iniciar Lluvia de Aguacates
+            startAvocadoRain();
+
+            // Redirigir al dashboard después de la animación (2.5 segundos)
+            setTimeout(() => {
+                window.location.href = "Pages/dashboard.html";
+            }, 2500);
 
         } catch (error) {
             console.error("Error en login:", error);
@@ -78,6 +84,34 @@ if (loginForm) {
             showError(loginError, message);
         }
     });
+}
+
+function startAvocadoRain() {
+    const container = document.body;
+    const avocadoCount = 40; // Cantidad de aguacates
+
+    for (let i = 0; i < avocadoCount; i++) {
+        const avocado = document.createElement('div');
+        avocado.classList.add('avocado-rain');
+        avocado.innerText = '🥑'; // Emoji de aguacate
+
+        // Posición horizontal aleatoria
+        avocado.style.left = Math.random() * 100 + 'vw';
+
+        // Duración de caída aleatoria (entre 1s y 3s)
+        const duration = Math.random() * 2 + 1;
+        avocado.style.animationDuration = duration + 's';
+
+        // Tamaño aleatorio
+        avocado.style.fontSize = (Math.random() * 1.5 + 1.5) + 'rem';
+
+        container.appendChild(avocado);
+
+        // Remover elemento después de la animación
+        setTimeout(() => {
+            avocado.remove();
+        }, duration * 1000);
+    }
 }
 
 function showError(element, message) {

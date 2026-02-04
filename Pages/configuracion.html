@@ -5,11 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Configuración - Agropecuaria María Bonita</title>
-    <link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
+    <link rel="icon" type="image/png" href="../images/favicon_new.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
     <!-- Theme logic - Must be before body to prevent flash -->
     <script src="../js/theme.js"></script>
+    <script src="../js/utils.js"></script>
 </head>
 
 <body class="dashboard-body">
@@ -58,15 +59,15 @@
                 </label>
             </div>
 
-            <!-- Future Settings (Placeholders) -->
-            <div
-                style="display: flex; justify-content: space-between; align-items: center; padding: 20px 0; opacity: 0.5;">
+            <!-- Notifications Toggle -->
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 20px 0;">
                 <div>
                     <h4 style="font-size: 1.1rem; color: var(--text-color); margin-bottom: 5px;">Notificaciones</h4>
-                    <p style="font-size: 0.9rem; color: var(--text-light);">Recibir alertas de tareas (Próximamente)</p>
+                    <p style="font-size: 0.9rem; color: var(--text-light);">Recibir alertas de tareas y actualizaciones
+                    </p>
                 </div>
                 <label class="switch" style="position: relative; display: inline-block; width: 60px; height: 34px;">
-                    <input type="checkbox" disabled>
+                    <input type="checkbox" id="notificationToggle">
                     <span class="slider round"
                         style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #eee; transition: .4s; border-radius: 34px;"></span>
                 </label>
@@ -115,8 +116,8 @@
     <script>
         const toggle = document.getElementById('themeToggle');
 
-        // Set initial state based on body class (applied by theme.js in head)
-        if (document.body.classList.contains('dark-mode')) {
+        // Set initial state based on html class (applied by theme.js in head)
+        if (document.documentElement.classList.contains('dark-mode')) {
             toggle.checked = true;
         }
 
