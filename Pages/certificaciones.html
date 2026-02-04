@@ -44,7 +44,7 @@
                 style="text-align: center; padding: 40px; background: white; border-radius: 10px; box-shadow: var(--shadow-sm);">
                 <i class="fa-solid fa-file-pdf" style="font-size: 3rem; color: #ccc; margin-bottom: 20px;"></i>
                 <p>No hay documento cargado actualmente.</p>
-                <p style="font-size: 0.9rem; color: var(--text-light);">Sube tu Registro ICA abajo para visualizarlo
+                <p style="font-size: 0.9rem; color: var(--text-light);">Vincula tu Registro ICA abajo para visualizarlo
                     aquí.</p>
             </div>
 
@@ -54,41 +54,46 @@
             </iframe>
         </div>
 
-        <!-- Área de Carga -->
+        <!-- Área de Carga (MODIFICADA) -->
         <div class="upload-container">
-            <h3 style="margin-bottom: 15px; color: var(--text-color);">Actualizar Documento</h3>
-            <div class="upload-box" id="dropZone">
-                <input type="file" id="fileInput" class="file-input" accept=".pdf,.jpg,.jpeg,.png">
-                <div id="uploadContent">
-                    <i class="fa-solid fa-cloud-arrow-up"></i>
-                    <p>Arrastra tu archivo aquí o <strong>haz clic para seleccionar</strong></p>
-                    <p style="font-size: 0.8rem; margin-top: 5px; color: #999;">PDF, JPG o PNG (Max 5MB)</p>
+            <h3 style="margin-bottom: 15px; color: var(--text-color);">Vincular Documento desde Google Drive</h3>
+
+            <div style="text-align: left; margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-light);">1. Pega
+                    el enlace de tu archivo aquí:</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="driveLinkInput"
+                        placeholder="Ej: https://drive.google.com/file/d/1A-bcD.../view"
+                        style="flex: 1; padding: 12px; border: 2px solid var(--border-color); border-radius: 8px; outline: none; font-size: 1rem;">
+                    <button id="saveLinkBtn" class="upload-btn" style="margin: 0;">Guardar</button>
                 </div>
+                <p id="statusMessage" class="status-message"></p>
             </div>
 
-            <div class="progress-bar" id="progressBar">
-                <div class="progress-fill" id="progressFill"></div>
+            <div
+                style="background: rgba(33, 150, 243, 0.1); padding: 15px; border-radius: 8px; text-align: left; font-size: 0.9rem; color: #1976D2; border: 1px solid rgba(33, 150, 243, 0.2);">
+                <i class="fa-solid fa-circle-info" style="margin-right: 5px;"></i>
+                <strong>Instrucciones:</strong><br>
+                1. Sube tu PDF a <a href="https://drive.google.com" target="_blank"
+                    style="color: inherit; text-decoration: underline;">Google Drive</a>.<br>
+                2. Clic derecho en el archivo: <strong>Compartir > Copiar enlace</strong>.<br>
+                3. Asegúrate que el acceso diga: <em>"Cualquiera con el enlace"</em>.
             </div>
-            <p id="statusMessage" class="status-message"></p>
         </div>
 
     </main>
 
-    <!-- Scripts -->
+    <!-- Scripts (MODIFICADO) -->
     <script type="module">
-        import { auth, db, storage } from '../js/firebase-config.js';
+        import { auth, db } from '../js/firebase-config.js';
         import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
 
         const viewerContainer = document.getElementById('viewerContainer');
         const docFrame = document.getElementById('docFrame');
         const noDocMsg = document.getElementById('noDocumentMessage');
-
-        const fileInput = document.getElementById('fileInput');
-        const dropZone = document.getElementById('dropZone');
-        const progressBar = document.getElementById('progressBar');
-        const progressFill = document.getElementById('progressFill');
+        const driveInput = document.getElementById('driveLinkInput');
+        const saveBtn = document.getElementById('saveLinkBtn');
         const statusMessage = document.getElementById('statusMessage');
 
         let currentUser = null;
@@ -103,127 +108,89 @@
             loadCurrentDocument();
         });
 
-        // Cargar documento actual desde Firestore
+        // Cargar documento actual
         async function loadCurrentDocument() {
             try {
-                // Usamos un documento único para la configuración de la empresa/predio
                 const docRef = doc(db, "company_data", "certificaciones");
                 const docSnap = await getDoc(docRef);
 
-                if (docSnap.exists() && docSnap.data().ica_url) {
-                    const url = docSnap.data().ica_url;
-                    displayDocument(url);
+                if (docSnap.exists() && docSnap.data().drive_id) {
+                    const driveId = docSnap.data().drive_id;
+                    displayDocument(driveId);
+                    // Rellenar input por si quieren editarlo
+                    driveInput.value = `https://drive.google.com/file/d/${driveId}/view`;
                 }
             } catch (error) {
                 console.error("Error cargando documento:", error);
             }
         }
 
-        function displayDocument(url) {
+        function displayDocument(driveId) {
             noDocMsg.classList.add('hidden');
             docFrame.classList.remove('hidden');
 
-            // Para visualización robusta de PDFs externos
-            docFrame.src = url;
+            // Construir URL de previsualización incrustada de Google Drive
+            const previewUrl = `https://drive.google.com/file/d/${driveId}/preview`;
+            docFrame.src = previewUrl;
         }
 
-        // Manejo de Subida
-        fileInput.addEventListener('change', handleFileSelect);
-
-        function handleFileSelect(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            // Validar tamaño (5MB)
-            if (file.size > 5 * 1024 * 1024) {
-                showStatus("El archivo es demasiado grande (Máx 5MB)", "error");
+        // Guardar Enlace
+        saveBtn.addEventListener('click', async () => {
+            const link = driveInput.value.trim();
+            if (!link) {
+                showStatus("Por favor pega un enlace primero.", "error");
                 return;
             }
 
-            uploadFile(file);
-        }
-
-        async function uploadFile(file) {
-            if (!currentUser) return;
-
-            showStatus("Subiendo archivo...", "normal");
-            progressBar.style.display = 'block';
-            progressFill.style.width = '0%';
-
-            // Crear referencia
-            const storageRef = ref(storage, `certificaciones/registro_ica_${Date.now()}_${file.name}`);
-            const uploadTask = uploadBytesResumable(storageRef, file);
-
-            uploadTask.on('state_changed',
-                (snapshot) => {
-                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                    progressFill.style.width = progress + '%';
-                },
-                (error) => {
-                    console.error("Error subida:", error);
-                    showStatus("Error al subir el archivo", "error");
-                    progressBar.style.display = 'none';
-                },
-                async () => {
-                    // Subida completada
-                    try {
-                        const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-
-                        // Guardar en Firestore
-                        await setDoc(doc(db, "company_data", "certificaciones"), {
-                            ica_url: downloadURL,
-                            updatedBy: currentUser.uid,
-                            updatedAt: new Date().toISOString(),
-                            fileName: file.name
-                        }, { merge: true });
-
-                        showStatus("Documento actualizado correctamente", "success");
-                        setTimeout(() => {
-                            progressBar.style.display = 'none';
-                            statusMessage.textContent = "";
-                        }, 3000);
-
-                        // Actualizar vista
-                        displayDocument(downloadURL);
-
-                    } catch (error) {
-                        console.error("Error post-subida:", error);
-                        showStatus("Error al guardar referencia", "error");
-                    }
+            // Extraer ID del enlace de Drive con Regex
+            let fileId = "";
+            const match1 = link.match(/\/d\/([a-zA-Z0-9_-]+)/);
+            if (match1 && match1[1]) {
+                fileId = match1[1];
+            } else {
+                const match2 = link.match(/id=([a-zA-Z0-9_-]+)/);
+                if (match2 && match2[1]) {
+                    fileId = match2[1];
+                } else if (link.length > 20 && !link.includes('/')) {
+                    // Asumir que pegaron solo el ID
+                    fileId = link;
                 }
-            );
-        }
+            }
+
+            if (!fileId) {
+                showStatus("Enlace no válido. Asegúrate de copiar el enlace de 'Compartir' de Google Drive.", "error");
+                return;
+            }
+
+            try {
+                saveBtn.disabled = true;
+                saveBtn.innerText = 'Guardando...';
+
+                // Guardar solo el ID en Firestore
+                await setDoc(doc(db, "company_data", "certificaciones"), {
+                    drive_id: fileId,
+                    updatedBy: currentUser.uid,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+
+                showStatus("¡Documento vinculado correctamente!", "success");
+                displayDocument(fileId);
+
+            } catch (error) {
+                console.error("Error guardando:", error);
+                showStatus("Error al guardar en la base de datos.", "error");
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerText = 'Guardar';
+            }
+        });
 
         function showStatus(msg, type) {
-            statusMessage.textContent = msg;
+            statusMessage.innerHTML = msg;
             statusMessage.className = "status-message";
             if (type === 'success') statusMessage.classList.add('status-success');
             if (type === 'error') statusMessage.classList.add('status-error');
         }
-
-        // Drag & Drop visual effects
-        dropZone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropZone.style.borderColor = 'var(--primary-color)';
-            dropZone.style.background = 'rgba(46, 125, 50, 0.1)';
-        });
-
-        dropZone.addEventListener('dragleave', (e) => {
-            e.preventDefault();
-            dropZone.style.borderColor = 'var(--border-color)';
-            dropZone.style.background = 'var(--bg-color)';
-        });
-
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.style.borderColor = 'var(--border-color)';
-            dropZone.style.background = 'var(--bg-color)';
-
-            if (e.dataTransfer.files.length) {
-                fileInput.files = e.dataTransfer.files;
-                handleFileSelect({ target: { files: e.dataTransfer.files } });
-            }
-        });
 
     </script>
 </body>
