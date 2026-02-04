@@ -66,9 +66,27 @@ if (loginForm) {
         try {
             console.log("Intentando iniciar sesión...");
             const userCredential = await signInWithEmailAndPassword(auth, email, password);
-            console.log("Sesión iniciada:", userCredential.user.uid);
+            const user = userCredential.user;
 
-            // alert("Inicio de sesión exitoso");
+            // Verificar si el usuario existe en la base de datos y está activo
+            try {
+                // Importar getDoc dinámicamente o usar el import existente si ajustamos imports arriba
+                // Como 'doc' y 'setDoc' ya están importados arriba, necesitamos 'getDoc'
+                const { getDoc } = await import("https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js");
+                const docRef = doc(db, "users", user.uid);
+                const docSnap = await getDoc(docRef);
+
+                if (!docSnap.exists()) {
+                    throw new Error("Usuario no encontrado en registros.");
+                }
+            } catch (dbError) {
+                console.error("Acceso denegado:", dbError);
+                // Si falla la verificación de DB (ej: usuario borrado de la lista), cerramos sesión Auth
+                await auth.signOut();
+                throw new Error("Acceso denegado. Contacte al administrador.");
+            }
+
+            console.log("Sesión iniciada y verificada:", user.uid);
 
             // Iniciar Lluvia de Aguacates
             startAvocadoRain();
@@ -81,6 +99,9 @@ if (loginForm) {
         } catch (error) {
             console.error("Error en login:", error);
             let message = "Correo o contraseña incorrectos.";
+            if (error.message.includes("Acceso denegado")) {
+                message = "Acceso denegado. Contacte al administrador.";
+            }
             showError(loginError, message);
         }
     });
