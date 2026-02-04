@@ -1,0 +1,21 @@
+{
+  "name": "Agropecuaria María Bonita",
+  "short_name": "María Bonita",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F1F8E9",
+  "theme_color": "#2E7D32",
+  "description": "Gestión inteligente para tu agropecuaria",
+  "icons": [
+    {
+      "src": "./images/favicon_new.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./images/favicon_new.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

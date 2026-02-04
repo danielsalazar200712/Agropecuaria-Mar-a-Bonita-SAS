@@ -10,6 +10,16 @@
     <link rel="stylesheet" href="../css/style.css">
     <script src="../js/theme.js"></script>
     <script src="../js/utils.js"></script>
+    <link rel="manifest" href="../manifest.json">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('../sw.js')
+                    .then(reg => console.log('SW registrado'))
+                    .catch(err => console.log('SW fallo', err));
+            });
+        }
+    </script>
 </head>
 
 <body class="dashboard-body">
@@ -64,7 +74,15 @@
             <a href="configuracion.html" class="module-card">
                 <div class="card-icon"><i class="fa-solid fa-gear"></i></div>
                 <h3>Configuración</h3>
-                <p>Administra usuarios y preferencias.</p>
+                <p>Ajustes personales.</p>
+            </a>
+
+            <!-- Card 5: Empleados (Solo Admin) -->
+            <a href="empleados.html" class="module-card" style="border: 2px solid var(--primary-color);">
+                <div class="card-icon" style="background: var(--primary-color); color: white;"><i
+                        class="fa-solid fa-users-gear"></i></div>
+                <h3>Empleados</h3>
+                <p>Registrar y gestionar personal.</p>
             </a>
         </div>
     </main>

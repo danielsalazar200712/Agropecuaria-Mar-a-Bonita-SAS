@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Empleados - Agropecuaria María Bonita</title>
+    <link rel="icon" type="image/png" href="../images/favicon_new.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme.js"></script>
+    <script src="../js/utils.js"></script>
+    <link rel="manifest" href="../manifest.json">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('../sw.js')
+                    .then(reg => console.log('SW registrado'))
+                    .catch(err => console.log('SW fallo', err));
+            });
+        }
+    </script>
+    <style>
+        .employees-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .employees-table th,
+        .employees-table td {
+            padding: 15px 20px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .employees-table th {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+        }
+
+        .employees-table tr:hover {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        .badge-role {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            background: #e3f2fd;
+            color: #1976D2;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            color: var(--text-light);
+            transition: color 0.2s;
+        }
+
+        .action-btn:hover {
+            color: var(--error-color);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: var(--radius-lg);
+            width: 90%;
+            max-width: 500px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .add-btn {
+            background: var(--primary-color);
+            color: white;
+            padding: 10px 20px;
+            border-radius: var(--radius-md);
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .add-btn:hover {
+            background: var(--primary-dark);
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="dashboard.html"
+                style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-arrow-left"></i> Volver
+            </a>
+        </div>
+        <div class="nav-profile">
+            <span>Gestión de Empleados</span>
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+
+        <header class="dashboard-hero"
+            style="margin-bottom: 30px; text-align: left; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 style="font-size: 2rem; margin-bottom: 5px;">Equipo de Trabajo</h1>
+                <p>Usuarios autorizados para acceder a la plataforma.</p>
+            </div>
+            <button class="add-btn" onclick="openModal()">
+                <i class="fa-solid fa-user-plus"></i> Nuevo Empleado
+            </button>
+        </header>
+
+        <!-- Lista de Empleados (Simulada visualmente por ahora) -->
+        <div class="table-container" style="overflow-x: auto;">
+            <table class="employees-table">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Correo Electrónico</th>
+                        <th>Rol</th>
+                        <th>Fecha Registro</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="employeesList">
+                    <!-- Se llenará dinámicamente -->
+                </tbody>
+            </table>
+            <div id="loading" style="text-align: center; padding: 20px; display: none;">
+                <i class="fa-solid fa-spinner fa-spin"></i> Cargando...
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Nuevo Empleado -->
+    <div id="employeeModal" class="modal">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="color: var(--primary-dark);">Registrar Nuevo Empleado</h2>
+                <button onclick="closeModal()"
+                    style="background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+
+            <form id="createEmployeeForm">
+                <div class="input-group">
+                    <input type="text" id="empName" placeholder=" " required>
+                    <label for="empName">Nombre Completo</label>
+                </div>
+                <div class="input-group">
+                    <input type="email" id="empEmail" placeholder=" " required>
+                    <label for="empEmail">Correo Electrónico</label>
+                </div>
+                <div class="input-group">
+                    <input type="password" id="empPassword" placeholder=" " required>
+                    <label for="empPassword">Contraseña Temporal</label>
+                </div>
+
+                <div
+                    style="background: #fff3e0; padding: 10px; font-size: 0.85rem; border-radius: 8px; margin-bottom: 20px; color: #e65100;">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Nota: Esta función creará un usuario real en el
+                    sistema. Asegúrate de dar la contraseña al empleado.
+                </div>
+
+                <p id="formError" class="error-message" style="text-align: center;"></p>
+                <button type="submit" class="btn-primary" id="submitBtn">Crear Usuario</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        import { auth, db } from '../js/firebase-config.js';
+        import { onAuthStateChanged, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { collection, getDocs, addDoc, doc, setDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // NOTA IMPORTANTE DE SEGURIDAD:
+        // El SDK de cliente de Firebase NO permite crear un "segundo" usuario sin desloguear al primero.
+        // Para una app de gestión real, esto se hace con "Firebase Admin SDK" en un servidor (Cloud Function).
+        // SOLUCIÓN ALTERNATIVA TEMPORAL:
+        // Crearemos un registro en una colección 'employees' y mostraremos instrucciones.
+        // O si quieres, podemos usar una "App Secundaria" para crear el usuario sin cerrar sesión (Truco avanzado).
+
+        // Vamos a usar el truco de la App Secundaria para que puedas crear usuarios REALES.
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        let currentUser = null;
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "../index.html";
+            } else {
+                currentUser = user;
+                loadEmployees();
+            }
+        });
+
+        // Cargar empleados desde Firestore (colección 'users')
+        async function loadEmployees() {
+            const list = document.getElementById('employeesList');
+            const loading = document.getElementById('loading');
+
+            list.innerHTML = '';
+            loading.style.display = 'block';
+
+            try {
+                const q = query(collection(db, "users")); // En prod ordenar por createdAt
+                const querySnapshot = await getDocs(q);
+
+                let html = '';
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const date = data.createdAt ? new Date(data.createdAt).toLocaleDateString() : 'N/A';
+
+                    html += `
+                        <tr>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <div style="background: #e8f5e9; color: var(--primary-color); width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">
+                                        ${data.name ? data.name.charAt(0).toUpperCase() : 'U'}
+                                    </div>
+                                    ${data.name || 'Usuario'}
+                                </div>
+                            </td>
+                            <td>${data.email}</td>
+                            <td><span class="badge-role">Colaborador</span></td>
+                            <td>${date}</td>
+                            <td>
+                                <button class="action-btn" title="Eliminar (No implementado)" style="opacity: 0.5; cursor: not-allowed;"><i class="fa-solid fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                list.innerHTML = html;
+            } catch (error) {
+                console.error("Error cargando:", error);
+                list.innerHTML = '<tr><td colspan="5" style="text-align:center; color:red;">Error cargando empleados. Revisa permisos.</td></tr>';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        // Crear Empleado (Truco Secondary App)
+        document.getElementById('createEmployeeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const errorMsg = document.getElementById('formError');
+
+            const name = document.getElementById('empName').value;
+            const email = document.getElementById('empEmail').value;
+            const password = document.getElementById('empPassword').value;
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creando...';
+            errorMsg.style.display = 'none';
+
+            try {
+                // 1. Inicializar una instancia secundaria de Firebase para no cerrar la sesión actual
+                // Necesitamos la config. La sacaremos del objeto `auth.app.options`
+                const config = auth.app.options;
+                const secondaryApp = initializeApp(config, "SecondaryApp");
+                const secondaryAuth = getAuth(secondaryApp);
+
+                // 2. Crear usuario en esa instancia secundaria
+                const userCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+                const newUser = userCredential.user;
+
+                // 3. Crear documento en Firestore (usando la instancia principal 'db')
+                await setDoc(doc(db, "users", newUser.uid), {
+                    name: name,
+                    email: email,
+                    role: 'employee',
+                    createdAt: new Date().toISOString(),
+                    createdBy: currentUser.uid
+                });
+
+                // 4. Limpiar la app secundaria (importante)
+                await Base_signOut(secondaryAuth); // Función auxiliar o simplemente deleteApp
+                // Nota: deleteApp no está importado, pero al ser variables locales se pierde la ref.
+                // Para simplificar, simplemente cerramos sesión en esa instancia.
+                await secondaryAuth.signOut();
+
+                // 5. Éxito
+                closeModal();
+                document.getElementById('createEmployeeForm').reset();
+                alert(`¡Empleado ${name} creado con éxito!\nCorreo: ${email}\nContraseña: ${password}`);
+                loadEmployees(); // Recargar lista
+
+            } catch (error) {
+                console.error("Error creando:", error);
+                let msg = "Error al crear usuario.";
+                if (error.code === 'auth/email-already-in-use') msg = "Ese correo ya está registrado.";
+                if (error.code === 'auth/weak-password') msg = "Contraseña débil (mín 6 caracteres).";
+
+                errorMsg.textContent = msg;
+                errorMsg.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Crear Usuario";
+            }
+        });
+
+        // UI Helpers
+        window.openModal = () => document.getElementById('employeeModal').classList.add('active');
+        window.closeModal = () => document.getElementById('employeeModal').classList.remove('active');
+
+        // Cerrar al hacer clic fuera
+        document.getElementById('employeeModal').addEventListener('click', (e) => {
+            if (e.target.id === 'employeeModal') closeModal();
+        });
+
+    </script>
+</body>
+
+</html>

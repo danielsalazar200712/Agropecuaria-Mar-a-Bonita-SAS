@@ -9,6 +9,16 @@
     <link rel="stylesheet" href="./css/style.css">
     <script src="./js/theme.js"></script>
     <script src="./js/utils.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('SW registrado'))
+                    .catch(err => console.log('SW fallo', err));
+            });
+        }
+    </script>
 </head>
 
 <body>
@@ -37,40 +47,15 @@
                     </div>
                     <p id="loginError" class="error-message">Error al iniciar sesión</p>
                     <button type="submit" class="btn-primary">Iniciar Sesión</button>
-                    <div class="switch-form">
+                    <!-- <div class="switch-form">
                         ¿No tienes cuenta? <a onclick="toggleForms()">Regístrate aquí</a>
-                    </div>
+                    </div> -->
                 </form>
             </div>
 
+            <!-- Registro Deshabilitado para Seguridad -->
             <div id="register-form-wrapper" class="form-wrapper hidden">
-                <div class="form-header">
-                    <h2>Crear Cuenta</h2>
-                    <p>Únete a nuestra plataforma</p>
-                </div>
-                <form id="registerForm">
-                    <div class="input-group">
-                        <input type="text" id="regName" placeholder=" " required>
-                        <label for="regName">Nombre Completo</label>
-                    </div>
-                    <div class="input-group">
-                        <input type="email" id="regEmail" placeholder=" " required>
-                        <label for="regEmail">Correo Electrónico</label>
-                    </div>
-                    <div class="input-group">
-                        <input type="password" id="regPassword" placeholder=" " required>
-                        <label for="regPassword">Contraseña</label>
-                    </div>
-                    <div class="input-group">
-                        <input type="password" id="regConfirmPassword" placeholder=" " required>
-                        <label for="regConfirmPassword">Confirmar Contraseña</label>
-                    </div>
-                    <p id="registerError" class="error-message">Error en el registro</p>
-                    <button type="submit" class="btn-primary">Registrarse</button>
-                    <div class="switch-form">
-                        ¿Ya tienes cuenta? <a onclick="toggleForms()">Inicia sesión aquí</a>
-                    </div>
-                </form>
+                <!-- Formulario eliminado para restringir acceso público -->
             </div>
         </div>
     </div>
