@@ -25,8 +25,19 @@
     <div class="container">
         <!-- Decoration / Info Column -->
         <div class="info-section">
-            <h1>Agropecuaria María Bonita</h1>
-            <p>Gestiona tus cultivos de Aguacate Hass con eficiencia y precisión.</p>
+            <div class="slider-container">
+                <div class="slide active"
+                    style="background-image: url('./images/fruta.jpeg'); background-position: center;"></div>
+                <div class="slide" style="background-image: url('./images/cosecha.jpeg'); background-position: center;">
+                </div>
+                <div class="slide"
+                    style="background-image: url('./images/campamento.jpeg'); background-position: bottom center;">
+                </div>
+            </div>
+            <div class="info-content">
+                <h1>Agropecuaria María Bonita</h1>
+                <p>Gestiona tus cultivos de Aguacate Hass con eficiencia y precisión.</p>
+            </div>
         </div>
 
         <!-- Form Column -->
@@ -83,7 +94,21 @@
                 register.classList.remove('hidden');
             }
         }
-        window.toggleForms = toggleForms; // Make global for onclick
+        window.toggleForms = toggleForms;
+
+        // Background Slider Logic
+        const slides = document.querySelectorAll('.slide');
+        let currentSlide = 0;
+
+        function nextSlide() {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide + 1) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }
+
+        if (slides.length > 0) {
+            setInterval(nextSlide, 5000); // Change every 5 seconds
+        }
     </script>
 </body>
 

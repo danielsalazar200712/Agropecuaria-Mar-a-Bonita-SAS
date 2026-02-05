@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sanidad Vegetal - Estadísticas</title>
+    <link rel="icon" type="image/png" href="../images/favicon_new.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .stats-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .stats-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-container {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            height: 500px;
+            position: relative;
+        }
+
+        .data-panel {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .table-container {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        th,
+        td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: var(--bg-color);
+            position: sticky;
+            top: 0;
+            font-weight: 600;
+        }
+
+        .btn-action {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            font-size: 0.9rem;
+        }
+
+        .btn-edit {
+            color: var(--accent-color);
+        }
+
+        .btn-delete {
+            color: var(--error-color);
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="estadisticas.html"
+                style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-arrow-left"></i> Volver
+            </a>
+        </div>
+        <div class="nav-brand"><i class="fa-solid fa-notes-medical"></i> Sanidad Vegetal</div>
+    </nav>
+
+    <main class="dashboard-container">
+
+        <div class="stats-layout">
+
+            <!-- Chart Section -->
+            <div class="chart-container">
+                <canvas id="sanidadChart"></canvas>
+            </div>
+
+            <!-- Input & Data Section -->
+            <div class="data-panel">
+                <h3>Registro de Plagas</h3>
+                <form id="sanidadForm">
+                    <div class="input-group">
+                        <input type="date" id="regDate" required>
+                        <label for="regDate"
+                            style="top: -10px; left: 10px; font-size: 0.85rem; background: var(--card-bg); padding: 0 5px; color: var(--primary-color);">Fecha
+                            de Monitoreo</label>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="plagaName" placeholder=" " required list="plagasList">
+                        <label for="plagaName">Nombre de Plaga / Enfermedad</label>
+                        <datalist id="plagasList">
+                            <option value="Ácaros">
+                            <option value="Trips">
+                            <option value="Monalonion">
+                            <option value="Antracnosis">
+                        </datalist>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="number" id="treesEval" placeholder=" " required oninput="calculateIncidence()">
+                        <label for="treesEval">Árboles Evaluados</label>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="number" id="treesAffected" placeholder=" " required oninput="calculateIncidence()">
+                        <label for="treesAffected">Árboles Afectados</label>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="number" id="incidencePct" placeholder=" " required step="0.1" max="100">
+                        <label for="incidencePct">Incidencia (%)</label>
+                    </div>
+
+                    <script>
+                        function calculateIncidence() {
+                            const total = parseFloat(document.getElementById('treesEval').value);
+                            const affected = parseFloat(document.getElementById('treesAffected').value);
+                            const incidenceField = document.getElementById('incidencePct');
+
+                            if (total > 0 && affected >= 0) {
+                                const result = (affected / total) * 100;
+                                incidenceField.value = result.toFixed(2);
+                            }
+                        }
+                    </script>
+
+                    <button type="submit" class="btn-primary">Guardar Registro</button>
+                </form>
+
+                <div style="margin-top: 15px;">
+                    <h4>Registros Recientes</h4>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Plaga</th>
+                                    <th>Afectados</th>
+                                    <th>% Inc.</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <!-- Dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Firebase -->
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+
+    <script type="module">
+        import { db, auth } from '../js/firebase-config.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { collection, addDoc, query, orderBy, onSnapshot, doc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // Chart Setup
+        const ctx = document.getElementById('sanidadChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Incidencia (%)',
+                    data: [],
+                    borderColor: '#D32F2F',
+                    backgroundColor: 'rgba(211, 47, 47, 0.1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#D32F2F',
+                    pointRadius: 4,
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: { display: true, text: 'Histórico de Incidencia de Plagas', font: { size: 16 } },
+                    tooltip: {
+                        callbacks: {
+                            afterLabel: function (context) {
+                                // We'll store the plague name in the dataset point or parallel array if needed
+                                // For simplicity in V1, we show simple incidence over time
+                                return 'Click para detalles en tabla';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: { display: true, text: 'Porcentaje de Incidencia' }
+                    }
+                }
+            }
+        });
+
+        let isEditing = false;
+        let currentEditId = null;
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                const q = query(collection(db, "stats_sanidad"), orderBy("date", "asc"));
+                onSnapshot(q, (snapshot) => {
+                    updateUI(snapshot);
+                });
+            } else {
+                window.location.href = "../index.html";
+            }
+        });
+
+        function updateUI(snapshot) {
+            const labels = [];
+            const dataIncidence = [];
+            // To make the chart more useful, we might want to color code lines by plague in the future
+            // For now, we plot all pest incidences on timeline.
+
+            let tableHtml = '';
+
+            snapshot.forEach(docSnap => {
+                const r = docSnap.data();
+                const id = docSnap.id;
+
+                labels.push(r.date);
+                dataIncidence.push(r.incidence);
+
+                tableHtml = `
+                    <tr>
+                        <td>${r.date}</td>
+                        <td>${r.plaga}</td>
+                        <td>${r.afectados || 0} / ${r.evaluados}</td>
+                        <td>${r.incidence}%</td>
+                        <td>
+                            <button class="btn-action btn-edit" onclick="editItem('${id}', '${r.date}', '${r.plaga}', '${r.evaluados}', '${r.afectados}', '${r.incidence}')"><i class="fa-solid fa-pen"></i></button>
+                            <button class="btn-action btn-delete" onclick="deleteItem('${id}')"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                ` + tableHtml; // Prepend for newest top in table
+            });
+
+            chart.data.labels = labels;
+            chart.data.datasets[0].data = dataIncidence;
+            chart.update();
+
+            document.getElementById('tableBody').innerHTML = snapshot.empty ? '<tr><td colspan="5" align="center">Sin registros</td></tr>' : tableHtml;
+        }
+
+        // Form Handling
+        document.getElementById('sanidadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const date = document.getElementById('regDate').value;
+            const plaga = document.getElementById('plagaName').value;
+            const evaluados = parseInt(document.getElementById('treesEval').value);
+            const afectados = parseInt(document.getElementById('treesAffected').value);
+            const incidence = parseFloat(document.getElementById('incidencePct').value);
+
+            try {
+                if (isEditing && currentEditId) {
+                    await updateDoc(doc(db, "stats_sanidad", currentEditId), {
+                        date, plaga, evaluados, afectados, incidence
+                    });
+                    alert('Registro actualizado');
+                    resetForm();
+                } else {
+                    await addDoc(collection(db, "stats_sanidad"), {
+                        date, plaga, evaluados, afectados, incidence, timestamp: new Date()
+                    });
+                    alert('Registro guardado');
+                    e.target.reset(); // Only reset if adding new
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Error al guardar');
+            }
+        });
+
+        function resetForm() {
+            isEditing = false;
+            currentEditId = null;
+            document.getElementById('sanidadForm').reset();
+            const btn = document.querySelector('#sanidadForm button');
+            btn.textContent = 'Guardar Registro';
+            btn.style.background = '';
+        }
+
+        window.editItem = (id, date, plaga, evaluados, afectados, incidence) => {
+            isEditing = true;
+            currentEditId = id;
+
+            document.getElementById('regDate').value = date;
+            document.getElementById('plagaName').value = plaga;
+            document.getElementById('treesEval').value = evaluados;
+
+            // Handle legacy data where afectados might be undefined
+            const aff = (afectados === 'undefined' || afectados === undefined) ? 0 : afectados;
+            document.getElementById('treesAffected').value = aff;
+
+            document.getElementById('incidencePct').value = incidence;
+
+            const btn = document.querySelector('#sanidadForm button');
+            btn.textContent = 'Actualizar';
+            btn.style.background = 'var(--accent-color)';
+        };
+
+        window.deleteItem = async (id) => {
+            if (confirm('¿Eliminar registro?')) {
+                await deleteDoc(doc(db, "stats_sanidad", id));
+            }
+        };
+
+    </script>
+</body>
+
+</html>

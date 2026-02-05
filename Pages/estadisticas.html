@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estadísticas - Agropecuaria María Bonita</title>
+    <link rel="icon" type="image/png" href="../images/favicon_new.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme.js"></script>
+</head>
+
+<body class="dashboard-body">
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="dashboard.html"
+                style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-leaf"></i> María Bonita SAS
+            </a>
+        </div>
+        <div class="nav-profile">
+            <a href="dashboard.html" class="btn-logout" style="text-decoration: none; border: none;">
+                <i class="fa-solid fa-arrow-left"></i> Volver
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="dashboard-container">
+
+        <header class="dashboard-hero">
+            <h1>Centro de Estadísticas</h1>
+            <p>Monitoereo detallado de cada aspecto de la unidad productiva.</p>
+        </header>
+
+        <!-- Stats Modules Grid -->
+        <div class="modules-grid">
+
+            <a href="stats_produccion.html" class="module-card">
+                <div class="card-icon" style="background: linear-gradient(135deg, #FFEB3B, #FBC02D); color: #fff;">
+                    <i class="fa-solid fa-boxes-packing"></i>
+                </div>
+                <h3>Producción</h3>
+                <p>Registro de cosechas y rendimiento por lote.</p>
+            </a>
+
+            <a href="stats_sanidad.html" class="module-card">
+                <div class="card-icon" style="background: linear-gradient(135deg, #FF5252, #D32F2F); color: #fff;">
+                    <i class="fa-solid fa-notes-medical"></i>
+                </div>
+                <h3>Sanidad Vegetal</h3>
+                <p>Control de plagas y enfermedades.</p>
+            </a>
+
+            <a href="stats_nutricion.html" class="module-card">
+                <div class="card-icon" style="background: linear-gradient(135deg, #8D6E63, #5D4037); color: #fff;">
+                    <i class="fa-solid fa-flask"></i>
+                </div>
+                <h3>Nutrición y Suelos</h3>
+                <p>Análisis de fertilización y estado del suelo.</p>
+            </a>
+
+            <a href="stats_clima.html" class="module-card">
+                <div class="card-icon" style="background: linear-gradient(135deg, #4FC3F7, #0288D1); color: #fff;">
+                    <i class="fa-solid fa-cloud-sun-rain"></i>
+                </div>
+                <h3>Variables Climáticas</h3>
+                <p>Lluvias, temperatura y humedad.</p>
+            </a>
+
+            <a href="stats_financiera.html" class="module-card">
+                <div class="card-icon" style="background: linear-gradient(135deg, #66BB6A, #388E3C); color: #fff;">
+                    <i class="fa-solid fa-sack-dollar"></i>
+                </div>
+                <h3>Gestión Financiera</h3>
+                <p>Costos, gastos y gestión laboral.</p>
+            </a>
+
+        </div>
+    </main>
+
+</body>
+
+</html>
