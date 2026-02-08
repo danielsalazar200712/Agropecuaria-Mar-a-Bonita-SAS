@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Informes - María Bonita</title>
+    <link rel="icon" type="image/png" href="../images/favicon_new.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme.js"></script>
+    <script src="../js/utils.js"></script>
+
+    <!-- Librerías para PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        .report-container {
+            max-width: 800px;
+            margin: 40px auto;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .report-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 20px;
+        }
+
+        .report-header h2 {
+            color: var(--primary-color);
+            font-size: 2rem;
+        }
+
+        .config-section {
+            margin-bottom: 30px;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .date-range-info {
+            background: rgba(46, 125, 50, 0.05);
+            padding: 15px;
+            border-radius: var(--radius-md);
+            border-left: 4px solid var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+            color: var(--text-color);
+        }
+
+        .record-selector {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .checkbox-label:hover {
+            background: var(--bg-color);
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            transform: scale(1.2);
+            accent-color: var(--primary-color);
+        }
+
+        .btn-generate {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+        }
+
+        .preview-area {
+            margin-top: 30px;
+            padding: 20px;
+            background: var(--bg-color);
+            border-radius: var(--radius-md);
+            text-align: center;
+            border: 2px dashed var(--border-color);
+            color: var(--text-light);
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="dashboard.html"
+                style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-arrow-left"></i> Volver al Dashboard
+            </a>
+        </div>
+        <div class="nav-brand">
+            <i class="fa-solid fa-file-pdf"></i> Reportes Trimestrales
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+
+        <div class="report-container">
+            <header class="report-header">
+                <h2>Generador de Informe Trimestral</h2>
+                <p>Genera un PDF oficial con los últimos 3 meses de registros para ICA/GlobalGap.</p>
+            </header>
+
+            <!-- Selección de Fechas Automática -->
+            <div class="date-range-info">
+                <i class="fa-solid fa-calendar-check"></i>
+                <strong>Periodo del Informe:</strong> <span id="periodText">Calculando...</span>
+                <br>
+                <small>(Automáticamente configurado a los últimos 3 meses)</small>
+            </div>
+
+            <form id="reportForm">
+                <div class="config-section">
+                    <h3><i class="fa-solid fa-list-check"></i> Selecciona los Registros a Incluir:</h3>
+
+                    <div class="record-selector">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="registros" value="produccion" checked>
+                            <i class="fa-solid fa-boxes-packing" style="color: var(--primary-color);"></i>
+                            <strong>Registro de Producción</strong>
+                            <small>(Kilos, Calibre)</small>
+                        </label>
+
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="registros" value="sanidad" checked>
+                            <i class="fa-solid fa-notes-medical" style="color: var(--error-color);"></i>
+                            <strong>Registro Sanitario / Plagas</strong>
+                            <small>(Monitoreo, Incidencia)</small>
+                        </label>
+
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="registros" value="nutricion" id="nutricionCheck">
+                            <i class="fa-solid fa-flask" style="color: var(--accent-color);"></i>
+                            <strong>Registro de Nutrición / Fertilizantes</strong>
+                            <small>(En desarrollo - Requiere datos)</small>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="config-section">
+                    <h3><i class="fa-solid fa-user-pen"></i> Datos del Responsable:</h3>
+                    <div class="input-group" style="margin-top: 15px;">
+                        <input type="text" id="signerName" placeholder=" " required>
+                        <label>Nombre de quien firma</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" id="farmName" value="Agropecuaria María Bonita SAS" readonly>
+                        <label>Predio / Empresa</label>
+                    </div>
+                </div>
+
+                <div id="statusMessage" class="error-message" style="display:none; margin-bottom: 20px;"></div>
+
+                <button type="button" id="btnGenerate" class="btn-primary btn-generate">
+                    <i class="fa-solid fa-file-arrow-down"></i> Descargar Informe PDF
+                </button>
+            </form>
+
+            <div class="preview-area" id="previewArea">
+                <p>El PDF se generará con los datos disponibles en la base de datos.</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Firebase SDKs -->
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+
+    <script type="module">
+        import { db, auth } from '../js/firebase-config.js';
+        import { collection, query, where, getDocs, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // Calcular fechas (Trimestre)
+        const today = new Date();
+        const threeMonthsAgo = new Date();
+        threeMonthsAgo.setMonth(today.getMonth() - 3);
+
+        // Formatear fechas para mostrar
+        const options = { year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('periodText').textContent =
+            `${threeMonthsAgo.toLocaleDateString('es-ES', options)} - ${today.toLocaleDateString('es-ES', options)}`;
+
+        document.getElementById('btnGenerate').addEventListener('click', async () => {
+            const btn = document.getElementById('btnGenerate');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generando...';
+
+            try {
+                await generatePDF();
+            } catch (error) {
+                console.error(error);
+                showToast("Error al generar el PDF: " + error.message, "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-file-arrow-down"></i> Descargar Informe PDF';
+            }
+        });
+
+        async function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const signer = document.getElementById('signerName').value || 'Administrador';
+
+            // Title
+            doc.setFontSize(22);
+            doc.setTextColor(46, 125, 50); // Green
+            doc.text("Agropecuaria María Bonita SAS", 105, 20, null, null, "center");
+
+            doc.setFontSize(14);
+            doc.setTextColor(0, 0, 0);
+            doc.text("Informe Trimestral de Actividades", 105, 30, null, null, "center");
+
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text(`Periodo: ${document.getElementById('periodText').textContent}`, 105, 38, null, null, "center");
+            doc.text(`Generado el: ${new Date().toLocaleDateString('es-ES')}`, 105, 43, null, null, "center");
+
+            let currentY = 55;
+
+            // 1. REPORTE DE PRODUCCIÓN
+            if (document.querySelector('input[value="produccion"]').checked) {
+                doc.setFontSize(14);
+                doc.setTextColor(46, 125, 50);
+                doc.text("1. Registro de Producción", 14, currentY);
+                currentY += 5;
+
+                // Fetch Data Local for MVP (Optimized: In real app, date filters should apply)
+                // Here fetching ALL and JS filtering for simplicity of demonstration
+                const q = query(collection(db, "stats_production"), orderBy("date", "desc"));
+                const snapshot = await getDocs(q);
+
+                const tableData = [];
+                snapshot.forEach(d => {
+                    const data = d.data();
+                    // New date format is full YYYY-MM-DD, old was YYYY-MM
+                    // We try to construct a valid date object
+                    const regDate = new Date(data.date);
+
+                    if (regDate >= threeMonthsAgo && regDate <= today) {
+                        const lote = data.lote || 'Gral';
+                        const total = (data.total || data.kilos || 0).toLocaleString('es-CO');
+                        const exp = (data.export || 0).toLocaleString('es-CO');
+                        const nac = (data.national || 0).toLocaleString('es-CO');
+                        const waste = (data.waste || 0).toLocaleString('es-CO');
+
+                        tableData.push([data.date, lote, total, exp, nac, waste]);
+                    }
+                });
+
+                if (tableData.length > 0) {
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['Fecha', 'Lote', 'Total (Kg)', 'Export.', 'Nac.', 'Desc.']],
+                        body: tableData,
+                        theme: 'striped',
+                        headStyles: { fillColor: [46, 125, 50] } // Green
+                    });
+                    currentY = doc.lastAutoTable.finalY + 15;
+                } else {
+                    doc.setFontSize(10);
+                    doc.setTextColor(150);
+                    doc.text("No hay registros de producción en este periodo.", 14, currentY + 10);
+                    currentY += 20;
+                }
+            }
+
+            // 2. REPORTE SANITARIO
+            if (document.querySelector('input[value="sanidad"]').checked) {
+                // Check page space
+                if (currentY > 250) { doc.addPage(); currentY = 20; }
+
+                doc.setFontSize(14);
+                doc.setTextColor(211, 47, 47); // Red for sanity
+                doc.text("2. Registro Sanitario (Monitoreo de Plagas)", 14, currentY);
+                currentY += 5;
+
+                const q = query(collection(db, "stats_sanidad"), orderBy("date", "desc"));
+                const snapshot = await getDocs(q);
+
+                const tableData = [];
+                snapshot.forEach(d => {
+                    const data = d.data();
+                    const regDate = new Date(data.date);
+                    if (regDate >= threeMonthsAgo && regDate <= today) {
+                        tableData.push([data.date, data.plaga, data.evaluados, data.afectados, `${data.incidence}%`]);
+                    }
+                });
+
+                if (tableData.length > 0) {
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['Fecha', 'Plaga', 'Evaluados', 'Afectados', 'Incidencia']],
+                        body: tableData,
+                        theme: 'striped',
+                        headStyles: { fillColor: [211, 47, 47] } // Red for sanity
+                    });
+                    currentY = doc.lastAutoTable.finalY + 15;
+                } else {
+                    doc.setFontSize(10);
+                    doc.setTextColor(150);
+                    doc.text("No hay registros sanitarios en este periodo.", 14, currentY + 10);
+                    currentY += 20;
+                }
+            }
+
+            // 3. REPORTE DE APLICACIONES & NUTRICIÓN
+            if (document.querySelector('input[value="nutricion"]').checked) {
+                if (currentY > 250) { doc.addPage(); currentY = 20; }
+
+                doc.setFontSize(14);
+                doc.setTextColor(93, 64, 55); // Brown
+                doc.text("3. Registro de Aplicaciones (Fumigación y Nutrición)", 14, currentY);
+                currentY += 5;
+
+                const q = query(collection(db, "stats_aplicaciones"), orderBy("date", "desc"));
+                const snapshot = await getDocs(q);
+
+                const tableData = [];
+                snapshot.forEach(d => {
+                    const data = d.data();
+                    const regDate = new Date(data.date);
+                    if (regDate >= threeMonthsAgo && regDate <= today) {
+                        // Data: date, insumo, lote, dosis, total, target
+                        tableData.push([data.date, data.insumo, data.lote, data.dosis, data.total, data.target]);
+                    }
+                });
+
+                if (tableData.length > 0) {
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['Fecha', 'Producto', 'Lote', 'Dosis (cc/lt)', 'Total', 'Blanco Bio.']],
+                        body: tableData,
+                        theme: 'striped',
+                        headStyles: { fillColor: [93, 64, 55] } // Brown
+                    });
+                    currentY = doc.lastAutoTable.finalY + 15;
+                } else {
+                    doc.setFontSize(10);
+                    doc.setTextColor(150);
+                    doc.text("No hay registros de aplicaciones en este periodo.", 14, currentY + 10);
+                    currentY += 20;
+                }
+            }
+
+            // Signature
+            if (currentY > 230) doc.addPage();
+
+            currentY = Math.max(currentY, 240);
+            doc.setDrawColor(0);
+            doc.line(70, currentY, 140, currentY); // Line
+
+            doc.setFontSize(11);
+            doc.setTextColor(0);
+            doc.text(signer, 105, currentY + 5, null, null, "center");
+            doc.setFontSize(9);
+            doc.text("Responsable / Técnico", 105, currentY + 10, null, null, "center");
+
+            // Save
+            doc.save(`Informe_Trimestral_MariaBonita_${new Date().toISOString().slice(0, 10)}.pdf`);
+        }
+
+    </script>
+</body>
+
+</html>

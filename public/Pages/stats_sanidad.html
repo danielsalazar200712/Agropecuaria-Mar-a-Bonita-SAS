@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/style.css">
     <script src="../js/theme.js"></script>
+    <script src="../js/utils.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         .stats-layout {
@@ -305,18 +306,18 @@
                     await updateDoc(doc(db, "stats_sanidad", currentEditId), {
                         date, plaga, evaluados, afectados, incidence
                     });
-                    alert('Registro actualizado');
+                    showToast('Registro actualizado correctamente.', 'success');
                     resetForm();
                 } else {
                     await addDoc(collection(db, "stats_sanidad"), {
                         date, plaga, evaluados, afectados, incidence, timestamp: new Date()
                     });
-                    alert('Registro guardado');
-                    e.target.reset(); // Only reset if adding new
+                    showToast('Registro guardado exitosamente.', 'success');
+                    document.getElementById('sanidadForm').reset(); // Correct way to reset
                 }
             } catch (error) {
                 console.error(error);
-                alert('Error al guardar');
+                showToast('Error al guardar el registro.', 'error');
             }
         });
 

@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Producción - Estadísticas</title>
+    <link rel="icon" type="image/png" href="../images/favicon_new.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Specific Styles for Stats Pages */
+        .stats-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .chart-container {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            height: 500px;
+            position: relative;
+        }
+
+        .data-panel {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .stats-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .table-container {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th,
+        td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        tr:hover {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        .btn-action {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            font-size: 1rem;
+            transition: color 0.2s;
+        }
+
+        .btn-edit {
+            color: var(--accent-color);
+        }
+
+        .btn-delete {
+            color: var(--error-color);
+        }
+
+        .btn-edit:hover,
+        .btn-delete:hover {
+            filter: brightness(0.8);
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="estadisticas.html"
+                style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-arrow-left"></i> Volver a Estadísticas
+            </a>
+        </div>
+        <div class="nav-brand">
+            <i class="fa-solid fa-boxes-packing"></i> Producción
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+        <!-- Layout: Chart Left, Input Right -->
+        <div class="stats-layout">
+
+            <!-- Chart Section -->
+            <div class="chart-container">
+                <canvas id="productionChart"></canvas>
+            </div>
+
+            <!-- Input Section -->
+            <div class="data-panel">
+                <h3>Registros de Producción</h3>
+                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                    <button class="btn-primary" onclick="toggleImport()" style="background: var(--text-light);"><i
+                            class="fa-solid fa-file-import"></i> Importar Excel</button>
+                    <button class="btn-primary" onclick="toggleForm()" id="btnToggleForm"><i
+                            class="fa-solid fa-plus"></i> Nuevo Registro</button>
+                </div>
+
+                <!-- Import Section (Hidden by default) -->
+                <div id="importPanel"
+                    style="display: none; background: #fff; padding: 20px; border-radius: var(--radius-md); border: 2px dashed var(--primary-color); margin-bottom: 20px;">
+                    <h4><i class="fa-solid fa-file-excel"></i> Importación Masiva</h4>
+                    <p style="font-size: 0.9rem; color: var(--text-light); margin-bottom: 10px;">Copia las filas de tu
+                        Excel (incluyendo fecha, lote y kilos) y pégalas aquí:</p>
+                    <textarea id="importData" rows="6"
+                        style="width: 100%; padding: 10px; border: 1px solid var(--border-color); font-family: monospace; font-size: 0.8rem;"
+                        placeholder="Ej: 15	7	2025	4	2240..."></textarea>
+                    <div style="margin-top: 10px; text-align: right;">
+                        <button class="btn-primary" onclick="processImport()">Procesar Datos</button>
+                        <button class="btn-action" onclick="toggleImport()"
+                            style="color: var(--error-color);">Cancelar</button>
+                    </div>
+                </div>
+
+                <!-- Form Section (Hidden by default to save space) -->
+                <form id="productionForm" style="display: none;">
+                    <div class="input-group">
+                        <input type="date" id="prodDate" required>
+                        <label for="prodDate">Fecha Cosecha</label>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="prodLote" placeholder=" " required>
+                        <label for="prodLote">Lote(s) (Ej: 1, 2 y 3)</label>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="number" id="prodTotal" placeholder=" " required step="0.1">
+                        <label for="prodTotal">Total Cosechado (Kg)</label>
+                    </div>
+
+                    <!-- Breakdown -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                        <div class="input-group">
+                            <input type="number" id="prodExport" placeholder=" " step="0.1" value="0">
+                            <label for="prodExport" style="font-size: 0.8rem;">Export. (Kg)</label>
+                        </div>
+                        <div class="input-group">
+                            <input type="number" id="prodNational" placeholder=" " step="0.1" value="0">
+                            <label for="prodNational" style="font-size: 0.8rem;">Nacional (Kg)</label>
+                        </div>
+                        <div class="input-group">
+                            <input type="number" id="prodWaste" placeholder=" " step="0.1" value="0">
+                            <label for="prodWaste" style="font-size: 0.8rem;">Descarte (Kg)</label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Guardar Registro</button>
+                </form>
+
+                <div style="margin-top: 20px;">
+                    <h4>Historial Detallado</h4>
+                    <div class="table-container">
+                        <table id="historyTable">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Lote</th>
+                                    <th>Total (Kg)</th>
+                                    <th>Export.</th>
+                                    <th>Nac.</th>
+                                    <th>Desc.</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyBody">
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Firebase SDKs -->
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+
+    <script type="module">
+        import { db, auth } from '../js/firebase-config.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { collection, addDoc, query, orderBy, onSnapshot, limit, doc, deleteDoc, updateDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // Chart Initialization (Stacked Bar for better visibility of distribution)
+        const ctx = document.getElementById('productionChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'Exportación',
+                        data: [],
+                        backgroundColor: '#2E7D32', // Dark Green
+                    },
+                    {
+                        label: 'Nacional',
+                        data: [],
+                        backgroundColor: '#FFCA28', // Yellow
+                    },
+                    {
+                        label: 'Descarte',
+                        data: [],
+                        backgroundColor: '#FF5252', // Red
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: { display: true, text: 'Distribución de Producción por Calidad (Kg)' },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    legend: {
+                        position: 'bottom'
+                    }
+                },
+                scales: {
+                    x: { stacked: true },
+                    y: {
+                        stacked: true,
+                        title: { display: true, text: 'Kilos (Kg)' }
+                    }
+                }
+            }
+        });
+
+        let isEditing = false;
+        let currentEditId = null;
+
+        // AUTH & LOAD
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                setupRealtimeData();
+            } else {
+                window.location.href = "../index.html";
+            }
+        });
+
+        function setupRealtimeData() {
+            // Using existing collection but mapping new fields
+            const q = query(collection(db, "stats_production"), orderBy("date", "desc"));
+
+            onSnapshot(q, (snapshot) => {
+                const labels = [];
+                const expData = [];
+                const nacData = [];
+                const wasteData = [];
+                let tableHtml = '';
+
+                snapshot.forEach((doc) => {
+                    const r = doc.data();
+                    const id = doc.id;
+
+                    // Robustness for old vs new data structure
+                    const total = r.kilos || r.total || 0;
+                    const exp = r.export || 0;
+                    const nac = r.national || 0;
+                    const waste = r.waste || 0;
+                    const lote = r.lote || 'Gral';
+
+                    // Prepare Chart Data (Time series inverted for chart logic often needs sorting)
+                    // We push here order by Desc, so chart might be backwards unless we reverse.
+                    // Let's store to array and reverse for Chart
+                    labels.push(r.date);
+                    expData.push(exp);
+                    nacData.push(nac);
+                    wasteData.push(waste);
+
+                    tableHtml += `
+                        <tr>
+                            <td>${r.date}</td>
+                            <td>${lote}</td>
+                            <td><strong>${total}</strong></td>
+                            <td style="color:var(--primary-color)">${exp}</td>
+                            <td style="color:var(--accent-color)">${nac}</td>
+                            <td style="color:var(--error-color)">${waste}</td>
+                            <td>
+                                <button class="btn-action btn-edit" onclick="editRecord('${id}', '${r.date}', '${lote}', '${total}', '${exp}', '${nac}', '${waste}')">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button class="btn-action btn-delete" onclick="deleteRecord('${id}')">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                // Chart wants Ascending dates usually
+                chart.data.labels = labels.reverse();
+                chart.data.datasets[0].data = expData.reverse();
+                chart.data.datasets[1].data = nacData.reverse();
+                chart.data.datasets[2].data = wasteData.reverse();
+                chart.update();
+
+                const tbody = document.getElementById('historyBody');
+                if (snapshot.empty) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Sin registros</td></tr>';
+                    // Open import panel by default if empty
+                    document.getElementById('importPanel').style.display = 'block';
+                } else {
+                    tbody.innerHTML = tableHtml;
+                }
+            });
+        }
+
+        // --- UTILS ---
+        window.editRecord = (id, date, lote, total, exp, nac, waste) => {
+            // Populate Form
+            document.getElementById('prodDate').value = date;
+            document.getElementById('prodLote').value = lote;
+            document.getElementById('prodTotal').value = total;
+            document.getElementById('prodExport').value = exp;
+            document.getElementById('prodNational').value = nac;
+            document.getElementById('prodWaste').value = waste;
+
+            // Set Mode
+            isEditing = true;
+            currentEditId = id;
+
+            // UI Updates
+            const btn = document.querySelector('#productionForm button[type="submit"]');
+            btn.textContent = 'Actualizar Registro';
+            btn.style.background = 'var(--accent-color)';
+
+            // Show Form
+            const formEl = document.getElementById('productionForm');
+            if (formEl.style.display === 'none') formEl.style.display = 'block';
+
+            // Scroll to Form
+            formEl.scrollIntoView({ behavior: 'smooth' });
+        };
+
+        window.toggleImport = () => {
+            const el = document.getElementById('importPanel');
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        }
+
+        window.toggleForm = () => {
+            const el = document.getElementById('productionForm');
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+
+            // Reset if opening fresh
+            if (el.style.display === 'block' && !isEditing) {
+                document.getElementById('productionForm').reset();
+                const btn = document.querySelector('#productionForm button[type="submit"]');
+                btn.textContent = 'Guardar Registro';
+                btn.style.background = '';
+            }
+        }
+
+        window.processImport = async () => {
+            const raw = document.getElementById('importData').value;
+            if (!raw.trim()) return showToast("Pega los datos del Excel primero.", "error");
+
+            const lines = raw.split('\n');
+            let count = 0;
+            const batch = writeBatch(db);
+
+            // Setup Batch (Max 500 ops per batch in Firestore)
+            // We will do one by one or small chunks for safety in this client-side demo
+
+            const promises = [];
+
+            lines.forEach(line => {
+                if (!line.trim()) return;
+                // Split by TAB
+                const cols = line.split('\t');
+
+                // EXPECTED FORMAT based on user paste:
+                // 0:Day, 1:Month, 2:Year, 3:Lote, 4:Total, ..., 12:Exp, 13:Nac, 14:Waste
+                if (cols.length < 10) return; // Skip invalid lines
+
+                try {
+                    const d = cols[0].trim();
+                    const m = cols[1].trim();
+                    const y = cols[2].trim();
+                    if (!d || !m || !y) return;
+
+                    // Format YYYY-MM-DD
+                    const dateStr = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+
+                    // Data
+                    const lote = cols[3].trim();
+                    // Remove dots(thousands) and repl comma with dot for decimals if needed, but user data seems to use dots for thousands: "2.240" -> 2240? Or "2.240" is 2kg?
+                    // Assuming Colombia: "2.240" usually means 2240 kgs or 2 point 2.
+                    // CONTEXT: "Cant Cosechada" 2240. "Exportada" 2.240. 
+                    // The total match "2.520 + 318 + 102 = 2940". 
+                    // So "2.520" is actually 2520 OR the Total "2940" is 2940.
+                    // Let's assume the user's excel paste might have thousands separators.
+                    // The input "2.520" in JS `parseFloat` turns to 2.52.
+                    // We need to remove dots if they are thousands separators.
+
+                    function parseNum(str) {
+                        if (!str) return 0;
+                        // Remove dots if it looks like thousands (e.g. followed by 3 digits) OR blindly remove dots if comma is not present?
+                        // User data: "2.160". "2160" (col 4). 
+                        // It seems Col 4 is clean INT. Col 12 has DOTS.
+                        // Let's clean dots.
+                        const clean = str.replace(/\./g, '').replace(',', '.');
+                        return parseFloat(clean) || 0;
+                    }
+
+                    const total = parseNum(cols[4]);
+
+                    // Based on analysis:
+                    // Col 11 (0-indexed) might be Export? 
+                    // Let's recount from analysis:
+                    // 0:D, 1:M, 2:Y, 3:Lote, 4:Total, 5:Canas, 6:Rem, 7:D, 8:M, 9:Y, 10:Rad
+                    // 11: Export (2.520)
+                    // 12: National (318)
+                    // 13: Descarte (102)
+
+                    const exp = parseNum(cols[11]);
+                    const nac = parseNum(cols[12]);
+                    const waste = parseNum(cols[13]);
+
+                    const docRef = doc(collection(db, "stats_production"));
+                    batch.set(docRef, {
+                        date: dateStr,
+                        lote: lote,
+                        total: total,
+                        export: exp,
+                        national: nac,
+                        waste: waste,
+                        timestamp: new Date()
+                    });
+                    count++;
+                } catch (e) {
+                    console.error("Error parsing line", line, e);
+                }
+            });
+
+            if (count > 0) {
+                await batch.commit();
+                showToast(`Se importaron ${count} registros exitosamente.`, "success");
+                document.getElementById('importData').value = '';
+                toggleImport();
+            } else {
+                showToast("No se pudieron leer registros. Verifica el formato.", "error");
+            }
+        }
+
+        window.deleteRecord = async (id) => {
+            if (confirm('Eliminar registro?')) {
+                await deleteDoc(doc(db, "stats_production", id));
+            }
+        };
+
+        // Manual Form
+        document.getElementById('productionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            // ... (Standard add logic adapted for new fields)
+            const date = document.getElementById('prodDate').value;
+            const lote = document.getElementById('prodLote').value;
+            const total = parseFloat(document.getElementById('prodTotal').value);
+            const exp = parseFloat(document.getElementById('prodExport').value);
+            const nac = parseFloat(document.getElementById('prodNational').value);
+            const waste = parseFloat(document.getElementById('prodWaste').value);
+
+            try {
+                if (isEditing && currentEditId) {
+                    // Update existing
+                    await updateDoc(doc(db, "stats_production", currentEditId), {
+                        date, lote, total, export: exp, national: nac, waste
+                    });
+                    showToast('Registro actualizado correctamente.', 'success');
+
+                    // Reset UI
+                    isEditing = false;
+                    currentEditId = null;
+                    const btn = document.querySelector('#productionForm button[type="submit"]');
+                    btn.textContent = 'Guardar Registro';
+                    btn.style.background = '';
+                    document.getElementById('productionForm').reset();
+                    toggleForm(); // Hide form after edit
+
+                } else {
+                    // Create new
+                    await addDoc(collection(db, "stats_production"), {
+                        date, lote, total, export: exp, national: nac, waste, timestamp: new Date()
+                    });
+                    showToast("Registro guardado exitosamente.", "success");
+                    e.target.reset();
+                }
+            } catch (error) {
+                console.error("Error saving:", error);
+                showToast("Error al guardar el registro.", "error");
+            }
+        });
+    </script>
+</body>
+
+</html>

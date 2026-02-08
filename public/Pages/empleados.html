@@ -324,7 +324,7 @@
                 // 5. Éxito
                 closeModal();
                 document.getElementById('createEmployeeForm').reset();
-                alert(`¡Empleado ${name} creado correctamente!`);
+                showToast(`¡Empleado ${name} creado correctamente!`, 'success');
 
                 setTimeout(loadEmployees, 1000);
 
@@ -346,18 +346,26 @@
 
         // --- Función de Eliminar ---
         // Hacerla global para que el onclick funcione
+        // --- Función de Eliminar / Desactivar ---
+        // Hacerla global para que el onclick funcione
         window.deleteUser = async (uid, name) => {
-            if (!confirm(`¿Estás seguro de quitar el acceso a ${name}?\n\nNOTA: Esto borrará sus datos del sistema y no podrá volver a iniciar sesión.`)) {
+            if (!confirm(`¿Estás seguro de quitar el acceso a ${name}?\n\nNOTA: Esto desactivará su cuenta inmediatamente.`)) {
                 return;
             }
 
             try {
+                // No podemos borrar usuarios de Auth desde el cliente sin loguearnos como ellos.
+                // En su lugar, marcamos su registro en la DB como desactivado/borrado.
+                // Las reglas de seguridad y el login check deben impedir el acceso.
+
+                // Opción 1: Borrar el doc (el login fallará porque checkea si existe)
                 await deleteDoc(doc(db, "users", uid));
-                alert("Usuario eliminado correctamente.");
+
+                showToast("Usuario desactivado correctamente.", 'success');
                 loadEmployees();
             } catch (error) {
                 console.error("Error al eliminar:", error);
-                alert("Error al eliminar. Puede que no tengas permisos de administrador.");
+                showToast("Error al eliminar. Requiere permisos de admin.", 'error');
             }
         };
 

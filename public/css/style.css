@@ -41,9 +41,10 @@
     --radius-lg: 24px;
 
     --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    --nav-bg-glass: rgba(255, 255, 255, 0.9);
 }
 
-/* Dark Mode Variables - Mantenemos accesibilidad pero con toque moderno */
+/* Dark Mode Variables */
 html.dark-mode {
     --primary-color: #66BB6A;
     --primary-light: #81C784;
@@ -54,6 +55,7 @@ html.dark-mode {
     --bg-color: #121212;
     --card-bg: #1E1E1E;
     --nav-bg: #1E1E1E;
+    --nav-bg-glass: rgba(30, 30, 30, 0.95);
 
     --text-color: #ECEFF1;
     --text-light: #B0BEC5;
@@ -322,31 +324,51 @@ body {
         flex-direction: column;
         max-width: 500px;
         min-height: auto;
-        margin: 20px;
+        margin: 20px 15px;
+        /* Add side margins */
+        box-shadow: var(--shadow-md);
+        /* Softer shadow for mobile */
     }
 
     .info-section {
         display: flex;
-        /* Show it */
-        min-height: 200px;
-        /* Banner height */
-        flex: 0 0 200px;
+        min-height: 300px;
+        /* Increased height for better image visibility */
+        flex: 0 0 300px;
         padding: 20px;
+        justify-content: flex-end;
+        /* Align text to bottom of image area */
+        align-items: center;
+        background: #000;
+        /* Black background for letterboxing effect */
+    }
+
+    /* Show entire image on mobile without cropping */
+    .slide {
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+    }
+
+    .slider-container::after {
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent);
     }
 
     .info-section h1 {
-        font-size: 1.5rem;
-        /* Smaller title */
+        font-size: 1.8rem;
+        margin-bottom: 0;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+        position: relative;
+        z-index: 5;
     }
 
     .info-section p {
-        font-size: 0.9rem;
         display: none;
-        /* Hide paragraph to save space, keep title/slider */
     }
 
     .form-section {
-        padding: 40px;
+        padding: 30px 25px;
+        /* Slightly less padding */
     }
 }
 
@@ -361,7 +383,8 @@ body {
 }
 
 .navbar {
-    background: rgba(255, 255, 255, 0.9);
+    background: var(--nav-bg-glass);
+
     padding: 15px 5%;
     display: flex;
     justify-content: space-between;
@@ -414,50 +437,66 @@ body {
     padding: 50px 20px;
 }
 
+/* --- Dashboard Styles --- */
 .dashboard-hero {
     margin-bottom: 50px;
     text-align: center;
-    /* Centrar para más impacto */
 }
 
-.dashboard-hero h1 {
-    font-size: 3rem;
-    color: var(--text-color);
+.hero-title-active {
+    font-family: 'Dancing Script', cursive;
+    font-size: 5.5rem;
+    color: #ffffff;
+    text-shadow: 3px 3px 0 #1B5E20, 0 0 15px rgba(255, 202, 40, 0.5);
     margin-bottom: 15px;
-    font-weight: 700;
-    background: linear-gradient(to right, var(--primary-color), var(--primary-light));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    /* Texto degradado */
+    line-height: 1.1;
+    word-wrap: break-word;
+    /* Prevent overflow on long words */
 }
 
-.dashboard-hero p {
-    color: var(--text-light);
-    font-size: 1.2rem;
-    max-width: 600px;
-    margin: 0 auto;
+.hero-subtitle-active {
+    font-size: 1.5rem;
+    color: #f0f0f0;
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8);
+    font-weight: 500;
+    margin-top: 10px;
+}
+
+.nav-link-settings {
+    text-decoration: none;
+    color: var(--text-color);
+    font-weight: 500;
+    margin-right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: var(--transition);
+}
+
+.nav-link-settings:hover {
+    color: var(--primary-color);
 }
 
 .modules-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 40px;
+    /* Responsive Grid: Cards min 280px wide, stretch to fill */
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 30px;
+    padding-bottom: 40px;
 }
 
 .module-card {
     background: var(--card-bg);
     padding: 40px 30px;
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
+    box-shadow: 4px 4px 0 #1B5E20, 0 0 15px rgba(255, 202, 40, 0.4);
     text-decoration: none;
     color: inherit;
     transition: var(--transition);
-    border: 1px solid transparent;
+    border: 2px solid #1B5E20;
     display: flex;
     flex-direction: column;
     align-items: center;
-    /* Centrado */
     text-align: center;
     position: relative;
     overflow: hidden;
@@ -478,7 +517,7 @@ body {
 
 .module-card:hover {
     transform: translateY(-10px);
-    box-shadow: var(--shadow-md);
+    box-shadow: 6px 6px 0 #1B5E20, 0 0 20px rgba(255, 202, 40, 0.6);
 }
 
 .module-card:hover::after {
@@ -492,7 +531,6 @@ body {
     width: 80px;
     height: 80px;
     border-radius: 50%;
-    /* Circular */
     display: flex;
     justify-content: center;
     align-items: center;
@@ -521,91 +559,213 @@ body {
     line-height: 1.5;
 }
 
-/* Dark Mode Overrides for Dashboard */
-html.dark-mode .navbar {
-    background: rgba(30, 30, 30, 0.9);
+/* --- Responsive Adjustments / Media Queries --- */
+
+/* Tablets / Medium Screens */
+@media (max-width: 900px) {
+    .container {
+        flex-direction: column;
+        max-width: 600px;
+        margin: 20px auto;
+    }
+
+    .hero-title-active {
+        font-size: 4rem;
+        /* Scale down title */
+    }
 }
 
-/* --- Mobile / Responsive Improvements --- */
+/* Mobile Devices */
 @media (max-width: 768px) {
-
-    /* Typography Overrides */
     html {
         font-size: 14px;
-        /* Base scale down */
+        /* Base scale adjustment */
     }
 
-    h1,
-    .dashboard-hero h1 {
-        font-size: 2rem !important;
-    }
-
-    h3 {
-        font-size: 1.3rem;
-    }
-
-    /* Navbar Mobile */
+    /* Navbar Stack */
     .navbar {
         flex-direction: column;
-        gap: 10px;
-        padding: 10px 5%;
+        padding: 15px 5%;
+        gap: 15px;
     }
 
     .nav-brand {
-        font-size: 1.4rem;
+        font-size: 1.5rem;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .nav-brand img {
+        height: 60px !important;
+        /* Slightly smaller logo */
     }
 
     .nav-profile {
         width: 100%;
         justify-content: center;
+        flex-wrap: wrap;
+        /* Allow wrapping if names are long */
+        gap: 15px;
     }
 
-    /* Container Spacing */
+    /* Dashboard Layout */
     .dashboard-container {
         padding: 20px 15px;
     }
 
-    .module-card {
-        padding: 25px 20px;
+    .dashboard-hero {
+        margin-bottom: 30px;
     }
 
-    /* Stats Layout Specifics (Global Override) */
-    .stats-layout,
-    .stats-grid {
-        grid-template-columns: 1fr !important;
+    .hero-title-active {
+        font-size: 3rem;
+        /* Further scale down */
+        text-shadow: 2px 2px 0 #1B5E20, 0 0 10px rgba(255, 202, 40, 0.5);
+    }
+
+    .hero-subtitle-active {
+        font-size: 1.1rem;
+    }
+
+    /* Cards */
+    .modules-grid {
+        grid-template-columns: 1fr;
+        /* Single column on mobile is safer */
         gap: 20px;
     }
 
-    .chart-container {
-        height: 300px !important;
-        /* Smaller charts on mobile */
+    .module-card {
+        padding: 30px 20px;
     }
 
-    /* Table Responsiveness */
-    .table-container {
-        overflow-x: auto;
-        /* Enable horizontal scroll */
-        -webkit-overflow-scrolling: touch;
+    .card-icon {
+        width: 60px;
+        height: 60px;
+        font-size: 1.5rem;
+        margin-bottom: 15px;
     }
 
-    table {
-        min-width: 500px;
-        /* Force scroll if table is too squished */
+    .module-card h3 {
+        font-size: 1.3rem;
     }
 }
 
+/* Small Phones (iPhone SE, etc) */
 @media (max-width: 480px) {
-
-    /* Ultra small devices */
-    .input-group input {
-        padding: 12px 15px;
+    .nav-brand img {
+        height: 50px !important;
     }
 
-    .btn-primary {
+    .hero-title-active {
+        font-size: 2.2rem;
+        /* Ensure it fits */
+        margin-bottom: 10px;
+    }
+
+    .input-group input {
         padding: 12px;
     }
 
-    .dashboard-hero h1 {
-        font-size: 1.8rem !important;
+    .dashboard-container {
+        padding: 15px 10px;
+    }
+
+    /* Adjust Shadow offset for small screens */
+    .module-card {
+        box-shadow: 3px 3px 0 #1B5E20, 0 0 10px rgba(255, 202, 40, 0.4);
+    }
+
+    .module-card:hover {
+        /* Disable hover lift on touch devices to avoid confusion */
+        transform: none;
+        box-shadow: 3px 3px 0 #1B5E20, 0 0 10px rgba(255, 202, 40, 0.4);
+    }
+}
+
+/* --- Modern Toast Notifications --- */
+.toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    pointer-events: none;
+    /* Dejar pasar clics si no hay tostadas */
+}
+
+.toast {
+    background: rgba(255, 255, 255, 0.95);
+    border-left: 5px solid var(--primary-color);
+    padding: 15px 20px;
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 300px;
+    max-width: 400px;
+    transform: translateX(120%);
+    animation: slideInToast 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    pointer-events: auto;
+    font-size: 0.95rem;
+    color: var(--text-color);
+    backdrop-filter: blur(5px);
+}
+
+.toast.success {
+    border-left-color: #2E7D32;
+}
+
+.toast.error {
+    border-left-color: #FF5252;
+}
+
+.toast.info {
+    border-left-color: #2196F3;
+}
+
+.toast i {
+    font-size: 1.2rem;
+}
+
+.toast.success i {
+    color: #2E7D32;
+}
+
+.toast.error i {
+    color: #FF5252;
+}
+
+.toast.info i {
+    color: #2196F3;
+}
+
+.toast.hide {
+    animation: slideOutToast 0.4s ease forwards;
+}
+
+@keyframes slideInToast {
+    0% {
+        transform: translateX(120%);
+        opacity: 0;
+    }
+
+    100% {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOutToast {
+    0% {
+        transform: translateX(0);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateX(120%);
+        opacity: 0;
     }
 }

@@ -65,9 +65,7 @@
             </div>
 
             <!-- Registro Deshabilitado para Seguridad -->
-            <div id="register-form-wrapper" class="form-wrapper hidden">
-                <!-- Formulario eliminado para restringir acceso público -->
-            </div>
+            <!-- El formulario de registro público ha sido eliminado por razones de seguridad. -->
         </div>
     </div>
 
@@ -81,21 +79,6 @@
     <script type="module" src="./js/auth.js"></script>
 
     <script>
-        // Simple UI toggle script
-        function toggleForms() {
-            const login = document.getElementById('login-form-wrapper');
-            const register = document.getElementById('register-form-wrapper');
-
-            if (login.classList.contains('hidden')) {
-                login.classList.remove('hidden');
-                register.classList.add('hidden');
-            } else {
-                login.classList.add('hidden');
-                register.classList.remove('hidden');
-            }
-        }
-        window.toggleForms = toggleForms;
-
         // Background Slider Logic
         const slides = document.querySelectorAll('.slide');
         let currentSlide = 0;

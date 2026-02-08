@@ -5,7 +5,7 @@
 // Manejo de Notificaciones
 function requestNotificationPermission() {
     if (!("Notification" in window)) {
-        alert("Este navegador no soporta notificaciones de escritorio");
+        showToast("Este navegador no soporta notificaciones de escritorio", "error");
         return;
     }
 
@@ -52,5 +52,45 @@ function initNotificationSwitch() {
 document.addEventListener('DOMContentLoaded', initNotificationSwitch);
 
 // Exportar funciones globalmente
+// Toast Notification System
+function showToast(message, type = "info") {
+    // 1. Get or Create Container
+    let container = document.querySelector('.toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.className = 'toast-container';
+        document.body.appendChild(container);
+    }
+
+    // 2. Define Icon based on type
+    let iconClass = 'fa-solid fa-circle-info';
+    if (type === 'success') iconClass = 'fa-solid fa-circle-check';
+    if (type === 'error') iconClass = 'fa-solid fa-circle-exclamation';
+
+    // 3. Create Toast Element
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `
+        <i class="${iconClass}"></i>
+        <span>${message}</span>
+    `;
+
+    // 4. Append to Container
+    container.appendChild(toast);
+
+    // 5. Auto Remove after 3 seconds
+    setTimeout(() => {
+        toast.classList.add('hide'); // Add exit animation class
+        toast.addEventListener('animationend', () => {
+            toast.remove();
+            if (container.children.length === 0) {
+                container.remove();
+            }
+        });
+    }, 3000);
+}
+
+// Exportar funciones globalmente
 window.requestNotificationPermission = requestNotificationPermission;
 window.sendNotification = sendNotification;
+window.showToast = showToast;

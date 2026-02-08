@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // --- FUNCIONES DE AYUDA ---
+    
+    // Verifica si el usuario está autenticado en Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Obtiene el documento del usuario actual desde la colección 'users'
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    // Verifica si el usuario tiene rol de 'admin'
+    function isAdmin() {
+      return isAuthenticated() && getUserData().role == 'admin';
+    }
+    
+    // Verifica si el usuario es 'employee' o 'admin' Y si su cuenta está activa
+    // Esto asegura que solo usuarios registrados y ACTIVOS puedan acceder
+    function isAuthorized() {
+      let user = getUserData();
+      return isAuthenticated() 
+             && (user.role == 'admin' || user.role == 'employee')
+             && user.get('active', true) == true; 
+             // user.get('active', true) devuelve true si el campo 'active' no existe (legacy users) 
+             // o si es explícitamente true. Falla si es false.
+    }
+
+    // --- REGLAS PARA USUARIOS ---
+    match /users/{userId} {
+      // LEER:
+      // - El propio usuario puede leer su perfil.
+      // - Los administradores pueden leer todos los perfiles (para la lista de empleados).
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      
+      // CREAR (Registro):
+      // Permite que un usuario cree SU PROPIO documento de usuario.
+      // CRÍTICO: Forzamos a que el campo 'role' sea siempre 'employee'.
+      // Esto impide que alguien se registre manualmente como 'admin'.
+      allow create: if request.auth.uid == userId 
+                    && request.resource.data.role == 'employee';
+      
+      // ACTUALIZAR:
+      // Solo los administradores pueden modificar usuarios existentes (ej: cambiar roles, desactivar).
+      allow update: if isAdmin();
+      
+      // ELIMINAR:
+      // Solo el administrador puede borrar usuarios de la base de datos.
+      allow delete: if isAdmin();
+    }
+    
+    // --- REGLAS PARA DATOS DE LA FINCA (Producción, Sanidad, etc.) ---
+    // Aplica a todas las colecciones de estadísticas y configuración
+    match /{collectionName}/{docId} {
+      
+      // Solo permitir el acceso a las colecciones legítimas del sistema
+      // Esto previene que atacantes llenen tu DB con colecciones basura
+      function isValidCollection() {
+        return collectionName in [
+          'stats_production', 
+          'stats_sanidad', 
+          'stats_nutricion', 
+          'stats_aplicaciones',
+          'stats_financiera', 
+          'stats_labores',
+          'config',
+          'reportes'
+        ];
+      }
+      
+      // LEER: Todo el personal autorizado (Empleados y Admin) puede ver los datos
+      allow read: if isAuthorized() && isValidCollection();
+      
+      // ESCRIBIR (Crear/Editar): Todo el personal autorizado puede registrar datos
+      allow create, update: if isAuthorized() && isValidCollection();
+      
+      // ELIMINAR: IMPORTANTE
+      // Solo el Administrador puede borrar registros históricos de producción/sanidad.
+      // Evita que un empleado descontento borre toda la historia.
+      allow delete: if isAdmin() && isValidCollection();
+    }
+  }
+}
