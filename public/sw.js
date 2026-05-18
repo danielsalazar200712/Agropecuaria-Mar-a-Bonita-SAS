@@ -1,10 +1,19 @@
-const CACHE_NAME = 'maria-bonita-v1';
+const CACHE_NAME = 'maria-bonita-v2';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './Pages/dashboard.html',
     './Pages/certificaciones.html',
     './Pages/configuracion.html',
+    './Pages/empleados.html',
+    './Pages/estadisticas.html',
+    './Pages/reportes.html',
+    './Pages/simplifica.html',
+    './Pages/stats_clima.html',
+    './Pages/stats_financiera.html',
+    './Pages/stats_nutricion.html',
+    './Pages/stats_produccion.html',
+    './Pages/stats_sanidad.html',
     './css/style.css',
     './css/rain.css',
     './css/upload.css',

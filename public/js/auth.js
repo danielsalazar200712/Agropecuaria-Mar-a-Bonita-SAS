@@ -1,5 +1,5 @@
 import { auth, db } from './firebase-config.js';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 // --- Register (Disabled for Security) ---
@@ -70,6 +70,35 @@ if (loginForm) {
             showError(loginError, message);
         }
     });
+
+    // --- Forgot Password ---
+    const forgotPasswordBtn = document.getElementById('forgotPassword');
+    if (forgotPasswordBtn) {
+        forgotPasswordBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            
+            if (!email) {
+                showToast("Por favor ingresa tu correo en el campo de arriba para restablecer la contraseña.", "info");
+                document.getElementById('loginEmail').focus();
+                return;
+            }
+
+            try {
+                await sendPasswordResetEmail(auth, email);
+                showToast("¡Correo enviado! Revisa tu bandeja de entrada o spam para restablecer tu contraseña.", "success");
+            } catch (error) {
+                console.error("Error enviando email de recuperación:", error);
+                if (error.code === 'auth/user-not-found') {
+                    showToast("No hay ninguna cuenta registrada con este correo.", "error");
+                } else if (error.code === 'auth/invalid-email') {
+                    showToast("El formato del correo es inválido.", "error");
+                } else {
+                    showToast("Error al enviar el correo. Intenta de nuevo más tarde.", "error");
+                }
+            }
+        });
+    }
 }
 
 function startAvocadoRain() {

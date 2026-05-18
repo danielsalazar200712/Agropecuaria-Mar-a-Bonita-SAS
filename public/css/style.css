@@ -3,68 +3,61 @@
 @import url('upload.css');
 
 :root {
-    /* Vibrante y Alegre Theme */
-    --primary-color: #2E7D32;
-    /* Verde Bosque Vibrante */
-    --primary-light: #66BB6A;
-    /* Verde Claro */
-    --primary-dark: #1B5E20;
-    /* Verde Oscuro */
+    /* Premium Vibrant Theme */
+    --primary-color: #00B96B; /* Neon/Vibrant Emerald */
+    --primary-light: #33EB94; /* Glowing Green */
+    --primary-dark: #00874D;  /* Deep Emerald */
 
-    --accent-color: #FFCA28;
-    /* Amarillo Solar (Alegre) */
-    --accent-hover: #FFB300;
+    --accent-color: #FFB300; /* Rich Gold */
+    --accent-hover: #FF8F00;
 
     /* Fondos */
-    --bg-color: #F1F8E9;
-    /* Fondo muy claro verdoso */
-    --card-bg: #ffffff;
-    --nav-bg: #ffffff;
+    --bg-color: #F8FAF9; /* Crisp clean slightly minty white */
+    --card-bg: rgba(255, 255, 255, 0.85); /* Glass base */
+    --nav-bg: rgba(255, 255, 255, 0.85);
 
-    /* Textos */
-    --text-color: #263238;
-    /* Gris azulado oscuro (más suave que negro puro) */
-    --text-light: #546E7A;
-    /* Gris azulado medio */
+    /* Textos (High Contrast) */
+    --text-color: #0F1714; /* Near black */
+    --text-light: #4A5C54; /* Slate green */
 
     /* UI Elements */
-    --border-color: #E0E0E0;
-    --error-color: #FF5252;
-    --success-color: #66BB6A;
+    --border-color: rgba(0, 185, 107, 0.2);
+    --error-color: #FF3B30; /* iOS red */
+    --success-color: #34C759; /* iOS green */
 
-    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
-    --shadow-md: 0 8px 24px rgba(46, 125, 50, 0.08);
-    /* Sombra con tinte verde */
-    --shadow-lg: 0 15px 35px rgba(46, 125, 50, 0.15);
+    /* Premium Soft Shadows */
+    --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 10px 30px rgba(0, 185, 107, 0.1);
+    --shadow-lg: 0 20px 40px rgba(0, 185, 107, 0.15);
 
-    --radius-md: 12px;
-    --radius-lg: 24px;
+    --radius-md: 16px; /* slightly rounder for premium feel */
+    --radius-lg: 30px;
 
-    --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-    --nav-bg-glass: rgba(255, 255, 255, 0.9);
+    --transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); /* Apple-like snap transition */
+    --nav-bg-glass: rgba(255, 255, 255, 0.7);
 }
 
 /* Dark Mode Variables */
 html.dark-mode {
-    --primary-color: #66BB6A;
-    --primary-light: #81C784;
-    --primary-dark: #A5D6A7;
+    --primary-color: #33EB94;
+    --primary-light: #66FFB3;
+    --primary-dark: #00B96B;
 
     --accent-color: #FFCA28;
 
-    --bg-color: #121212;
-    --card-bg: #1E1E1E;
-    --nav-bg: #1E1E1E;
-    --nav-bg-glass: rgba(30, 30, 30, 0.95);
+    --bg-color: #0A0F0D; /* Very dark rich green-black */
+    --card-bg: rgba(20, 28, 24, 0.7);
+    --nav-bg: rgba(20, 28, 24, 0.7);
+    --nav-bg-glass: rgba(20, 28, 24, 0.65);
 
-    --text-color: #ECEFF1;
-    --text-light: #B0BEC5;
+    --text-color: #F4F7F6;
+    --text-light: #A1B3AB;
 
-    --border-color: #37474F;
+    --border-color: rgba(51, 235, 148, 0.15);
 
-    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
-    --shadow-md: 0 8px 16px rgba(0, 0, 0, 0.3);
-    --shadow-lg: 0 15px 30px rgba(0, 0, 0, 0.4);
+    --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.7);
 }
 
 * {
@@ -374,7 +367,7 @@ body {
 
 /* --- Dashboard Style Additions --- */
 .dashboard-body {
-    background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('../images/Maria Bonita.jpeg');
+    background: linear-gradient(135deg, rgba(10, 25, 20, 0.85), rgba(0, 50, 25, 0.7)), url('../images/Maria Bonita.jpeg');
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
@@ -444,14 +437,15 @@ body {
 }
 
 .hero-title-active {
-    font-family: 'Dancing Script', cursive;
-    font-size: 5.5rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 5rem;
+    font-weight: 800;
     color: #ffffff;
-    text-shadow: 3px 3px 0 #1B5E20, 0 0 15px rgba(255, 202, 40, 0.5);
+    letter-spacing: 2px;
+    text-shadow: 0 4px 20px rgba(0, 185, 107, 0.6), 0 2px 5px rgba(0,0,0,0.8);
     margin-bottom: 15px;
     line-height: 1.1;
     word-wrap: break-word;
-    /* Prevent overflow on long words */
 }
 
 .hero-subtitle-active {
@@ -487,13 +481,15 @@ body {
 
 .module-card {
     background: var(--card-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     padding: 40px 30px;
     border-radius: var(--radius-lg);
-    box-shadow: 4px 4px 0 #1B5E20, 0 0 15px rgba(255, 202, 40, 0.4);
+    box-shadow: var(--shadow-md);
     text-decoration: none;
     color: inherit;
     transition: var(--transition);
-    border: 2px solid #1B5E20;
+    border: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -508,16 +504,17 @@ body {
     bottom: 0;
     left: 0;
     width: 100%;
-    height: 4px;
-    background: var(--primary-color);
+    height: 6px;
+    background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
     transform: scaleX(0);
-    transform-origin: right;
-    transition: transform 0.4s ease;
+    transform-origin: center;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .module-card:hover {
-    transform: translateY(-10px);
-    box-shadow: 6px 6px 0 #1B5E20, 0 0 20px rgba(255, 202, 40, 0.6);
+    transform: translateY(-12px) scale(1.02);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--primary-light);
 }
 
 .module-card:hover::after {
@@ -526,7 +523,7 @@ body {
 }
 
 .card-icon {
-    background: linear-gradient(135deg, #E8F5E9, #C8E6C9);
+    background: linear-gradient(135deg, rgba(0, 185, 107, 0.1), rgba(0, 185, 107, 0.2));
     color: var(--primary-color);
     width: 80px;
     height: 80px;
@@ -537,13 +534,14 @@ body {
     font-size: 2rem;
     margin-bottom: 25px;
     transition: var(--transition);
-    box-shadow: var(--shadow-sm);
+    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.5), var(--shadow-sm);
 }
 
 .module-card:hover .card-icon {
-    background: var(--primary-color);
+    background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
     color: white;
-    transform: rotate(10deg);
+    transform: rotate(10deg) scale(1.1);
+    box-shadow: 0 10px 20px rgba(0, 185, 107, 0.3);
 }
 
 .module-card h3 {
@@ -696,7 +694,7 @@ body {
 }
 
 .toast {
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--card-bg);
     border-left: 5px solid var(--primary-color);
     padding: 15px 20px;
     border-radius: 8px;
@@ -768,4 +766,32 @@ body {
         transform: translateX(120%);
         opacity: 0;
     }
+}
+
+/* --- Offline Mode Indicator --- */
+body.offline-mode::before {
+    content: "⚠️ Estás trabajando sin conexión. Los datos se sincronizarán al volver el internet.";
+    display: block;
+    width: 100%;
+    background-color: #FF9800; /* Naranja de advertencia */
+    color: white;
+    text-align: center;
+    padding: 10px;
+    font-weight: 600;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 99999;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    animation: slideDownBanner 0.5s ease-out;
+}
+
+body.offline-mode .navbar {
+    top: 40px; /* Bajar la navbar para dejar espacio al banner */
+    filter: grayscale(40%); /* Efecto visual leve de desconexión */
+}
+
+@keyframes slideDownBanner {
+    from { transform: translateY(-100%); }
+    to { transform: translateY(0); }
 }

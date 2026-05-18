@@ -49,7 +49,29 @@ function initNotificationSwitch() {
 }
 
 // Ejecutar init al cargar
-document.addEventListener('DOMContentLoaded', initNotificationSwitch);
+document.addEventListener('DOMContentLoaded', () => {
+    initNotificationSwitch();
+    initNetworkMonitor();
+});
+
+// Monitor de Conexión (Offline/Online) para PWA
+function initNetworkMonitor() {
+    window.addEventListener('offline', () => {
+        showToast("Estás sin conexión. Los datos se guardarán localmente.", "error");
+        // Opcional: Agregar un banner visual o clase al body
+        document.body.classList.add('offline-mode');
+    });
+
+    window.addEventListener('online', () => {
+        showToast("Conexión restaurada. Sincronizando datos con la nube...", "success");
+        document.body.classList.remove('offline-mode');
+    });
+
+    // Comprobar estado inicial al cargar
+    if (!navigator.onLine) {
+        document.body.classList.add('offline-mode');
+    }
+}
 
 // Exportar funciones globalmente
 // Toast Notification System

@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bodega / Inventario - Agropecuaria María Bonita</title>
+    <link rel="icon" type="image/png" href="../images/favicon_new.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        .bodega-layout {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .data-panel {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stock-alert {
+            background: rgba(255, 82, 82, 0.1);
+            border-left: 4px solid var(--error-color);
+            padding: 15px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .table-container {
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        tr:hover {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        .badge-low {
+            background: var(--error-color);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .badge-ok {
+            background: var(--success-color);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        @media (max-width: 900px) {
+            .bodega-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body class="dashboard-body" style="height: auto; min-height: 100vh; overflow-y: auto; display: block;">
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="dashboard.html" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-arrow-left"></i> Volver al Menú
+            </a>
+        </div>
+        <div class="nav-brand">
+            <i class="fa-solid fa-boxes-stacked"></i> Bodega e Inventario
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+        
+        <div id="lowStockAlert" class="stock-alert">
+            <h4 style="color: var(--error-color); margin-bottom: 5px;"><i class="fa-solid fa-triangle-exclamation"></i> Alerta de Stock Bajo</h4>
+            <p id="lowStockText" style="font-size: 0.9rem; color: var(--text-color);">Revisa el inventario, hay productos próximos a agotarse.</p>
+        </div>
+
+        <div class="bodega-layout">
+            <!-- Formulario de Entrada -->
+            <div class="data-panel">
+                <h3><i class="fa-solid fa-box-open"></i> Registrar Entrada</h3>
+                <p style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 10px;">Ingresa nuevos insumos a la bodega (compras o traslados).</p>
+                
+                <form id="bodegaForm">
+                    <div class="input-group">
+                        <input type="date" id="fechaEntrada" required>
+                        <label for="fechaEntrada">Fecha de Ingreso</label>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="producto" placeholder=" " required list="productosList">
+                        <label for="producto">Producto (Nombre Comercial)</label>
+                        <datalist id="productosList">
+                            <option value="Cosmoaguas">
+                            <option value="Magister 200 SC">
+                            <option value="Proteus OD">
+                            <option value="Arpon">
+                            <option value="Yeso Agrícola">
+                        </datalist>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="ingrediente" placeholder=" ">
+                        <label for="ingrediente">Ingrediente Activo</label>
+                    </div>
+
+                    <div class="input-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div>
+                            <input type="number" id="cantidad" placeholder=" " required step="0.01">
+                            <label for="cantidad">Cantidad</label>
+                        </div>
+                        <div>
+                            <select id="unidad" required style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); outline: none; background: transparent; font-size: 1rem; color: var(--text-color);">
+                                <option value="" disabled selected>Unidad</option>
+                                <option value="Lts">Litros (Lts)</option>
+                                <option value="Cc">Centímetros Cúbicos (Cc)</option>
+                                <option value="Kg">Kilogramos (Kg)</option>
+                                <option value="Gr">Gramos (Gr)</option>
+                                <option value="Bultos">Bultos</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="date" id="fechaVencimiento" required>
+                        <label for="fechaVencimiento">Fecha de Vencimiento</label>
+                    </div>
+
+                    <button type="submit" class="btn-primary" style="margin-top: 10px;"><i class="fa-solid fa-plus"></i> Guardar Entrada</button>
+                </form>
+            </div>
+
+            <!-- Tabla de Inventario Actual -->
+            <div class="data-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3><i class="fa-solid fa-clipboard-list"></i> Stock Actual</h3>
+                    <button class="btn-primary" onclick="exportToExcel()" style="background: var(--success-color); padding: 8px 15px; font-size: 0.9rem;">
+                        <i class="fa-solid fa-file-excel"></i> Exportar
+                    </button>
+                </div>
+                
+                <div class="table-container">
+                    <table id="inventoryTable">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Ingrediente Activo</th>
+                                <th>Saldo (Stock)</th>
+                                <th>Unidad</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryBody">
+                            <tr><td colspan="5" style="text-align: center;">Cargando inventario...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Salidas (Aplicaciones) -->
+        <div class="data-panel" style="margin-top: 30px;">
+            <h3><i class="fa-solid fa-truck-fast"></i> Historial de Salidas (Aplicaciones en Campo)</h3>
+            <p style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 10px;">Estas salidas se reflejan automáticamente a partir de los registros en el módulo de Aplicaciones & Nutrición.</p>
+            <div class="table-container">
+                <table id="salidasTable">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Lote(s)</th>
+                            <th>Producto (Insumo)</th>
+                            <th>Cantidad Usada</th>
+                            <th>Blanco Biológico</th>
+                        </tr>
+                    </thead>
+                    <tbody id="salidasBody">
+                        <tr><td colspan="5" style="text-align: center;">Cargando salidas...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Firebase SDKs -->
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+
+    <script type="module">
+        import { db, auth } from '../js/firebase-config.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { collection, addDoc, query, orderBy, onSnapshot, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                setupRealtimeInventory();
+                setupRealtimeSalidas();
+                document.getElementById('fechaEntrada').valueAsDate = new Date();
+            } else {
+                window.location.href = "../index.html";
+            }
+        });
+
+        // The inventory table tracks current total stock.
+        // In a full app, we would sum all Entradas and subtract all Salidas (Aplicaciones).
+        // For now, we will maintain a 'bodega_stock' collection where each doc is a product.
+        
+        function setupRealtimeInventory() {
+            const q = query(collection(db, "bodega_stock"), orderBy("producto", "asc"));
+            
+            onSnapshot(q, (snapshot) => {
+                const tbody = document.getElementById('inventoryBody');
+                let html = '';
+                let lowStockItems = [];
+
+                if(snapshot.empty) {
+                    html = '<tr><td colspan="5" style="text-align:center;">No hay insumos en bodega</td></tr>';
+                } else {
+                    snapshot.forEach(doc => {
+                        const item = doc.data();
+                        // Assume a generic low stock threshold (e.g. less than 5 Lts/Kg)
+                        const isLow = item.saldo <= 5; 
+                        if(isLow) lowStockItems.push(item.producto);
+
+                        const badge = isLow ? '<span class="badge-low">BAJO</span>' : '<span class="badge-ok">OK</span>';
+                        
+                        html += `
+                            <tr>
+                                <td><strong>${item.producto}</strong></td>
+                                <td style="color: var(--text-light);">${item.ingrediente || 'N/A'}</td>
+                                <td style="font-size: 1.1rem; font-weight: bold; color: ${isLow ? 'var(--error-color)' : 'var(--text-color)'};">${item.saldo}</td>
+                                <td>${item.unidad}</td>
+                                <td>${badge}</td>
+                            </tr>
+                        `;
+                    });
+                }
+                
+                tbody.innerHTML = html;
+
+                // Handle Alerts
+                const alertBox = document.getElementById('lowStockAlert');
+                const alertText = document.getElementById('lowStockText');
+                if(lowStockItems.length > 0) {
+                    alertBox.style.display = 'block';
+                    alertText.innerHTML = `Los siguientes insumos están por agotarse: <strong>${lowStockItems.join(', ')}</strong>. Considera programar una compra.`;
+                } else {
+                    alertBox.style.display = 'none';
+                }
+            });
+        }
+
+        function setupRealtimeSalidas() {
+            const q = query(collection(db, "stats_aplicaciones"), orderBy("date", "desc"));
+            onSnapshot(q, (snapshot) => {
+                const tbody = document.getElementById('salidasBody');
+                let html = '';
+
+                if(snapshot.empty) {
+                    html = '<tr><td colspan="5" style="text-align:center;">No hay aplicaciones registradas</td></tr>';
+                } else {
+                    snapshot.forEach(docSnap => {
+                        const r = docSnap.data();
+                        const dateStr = r.date;
+                        const lote = r.lote;
+
+                        if (r.items && Array.isArray(r.items)) {
+                            r.items.forEach(item => {
+                                html += `
+                                    <tr>
+                                        <td>${dateStr}</td>
+                                        <td>${lote}</td>
+                                        <td><strong>${item.insumo}</strong></td>
+                                        <td style="color: var(--error-color); font-weight: bold;">- ${item.total}</td>
+                                        <td style="color: var(--text-light);">${item.blanco || 'N/A'}</td>
+                                    </tr>
+                                `;
+                            });
+                        }
+                    });
+                }
+                
+                tbody.innerHTML = html || '<tr><td colspan="5" style="text-align:center;">No hay salidas registradas</td></tr>';
+            });
+        }
+
+        document.getElementById('bodegaForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Guardando...';
+            btn.disabled = true;
+
+            const fecha = document.getElementById('fechaEntrada').value;
+            const producto = document.getElementById('producto').value.trim().toUpperCase();
+            const ingrediente = document.getElementById('ingrediente').value.trim();
+            const cantidad = parseFloat(document.getElementById('cantidad').value);
+            const unidad = document.getElementById('unidad').value;
+            const vencimiento = document.getElementById('fechaVencimiento').value;
+
+            try {
+                // 1. Guardar la "Entrada" en el historial
+                await addDoc(collection(db, "bodega_entradas"), {
+                    fecha, producto, ingrediente, cantidad, unidad, vencimiento, timestamp: new Date()
+                });
+
+                // 2. Actualizar el Stock Actual (Bodega)
+                // Usamos el nombre del producto (sin espacios especiales) como ID para facilidad
+                const productRefId = producto.replace(/[^a-zA-Z0-9]/g, '_');
+                const docRef = doc(db, "bodega_stock", productRefId);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    const currentStock = docSnap.data().saldo;
+                    await setDoc(docRef, {
+                        saldo: currentStock + cantidad,
+                        unidad: unidad, // might update if changed
+                        ultima_entrada: fecha
+                    }, { merge: true });
+                } else {
+                    await setDoc(docRef, {
+                        producto: producto,
+                        ingrediente: ingrediente,
+                        saldo: cantidad,
+                        unidad: unidad,
+                        ultima_entrada: fecha
+                    });
+                }
+
+                showToast("Entrada registrada y stock actualizado.", "success");
+                e.target.reset();
+                document.getElementById('fechaEntrada').valueAsDate = new Date();
+                
+            } catch (error) {
+                console.error("Error saving to bodega:", error);
+                showToast("Error al registrar entrada.", "error");
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        });
+
+        window.exportToExcel = () => {
+            try {
+                const table = document.getElementById("inventoryTable");
+                const wb = XLSX.utils.table_to_book(table, {sheet:"Inventario Actual"});
+                XLSX.writeFile(wb, `Inventario_MariaBonita_${new Date().toISOString().slice(0,10)}.xlsx`);
+                showToast("Excel generado exitosamente.", "success");
+            } catch (e) {
+                console.error(e);
+                showToast("Error al exportar a Excel.", "error");
+            }
+        };
+    </script>
+</body>
+
+</html>

@@ -11,6 +11,7 @@
     <script src="../js/theme.js"></script>
     <script src="../js/utils.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         /* Specific Styles for Stats Pages */
         .stats-layout {
@@ -129,11 +130,13 @@
             <!-- Input Section -->
             <div class="data-panel">
                 <h3>Registros de Producción</h3>
-                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-                    <button class="btn-primary" onclick="toggleImport()" style="background: var(--text-light);"><i
-                            class="fa-solid fa-file-import"></i> Importar Excel</button>
-                    <button class="btn-primary" onclick="toggleForm()" id="btnToggleForm"><i
-                            class="fa-solid fa-plus"></i> Nuevo Registro</button>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+                    <button class="btn-primary" onclick="toggleImport()" style="background: var(--text-light); flex: 1; min-width: 140px;"><i
+                            class="fa-solid fa-file-import"></i> Importar</button>
+                    <button class="btn-primary" onclick="exportToExcel()" style="background: var(--primary-dark); flex: 1; min-width: 140px;"><i 
+                            class="fa-solid fa-file-excel"></i> Exportar</button>
+                    <button class="btn-primary" onclick="toggleForm()" id="btnToggleForm" style="flex: 1; min-width: 140px;"><i
+                            class="fa-solid fa-plus"></i> Nuevo</button>
                 </div>
 
                 <!-- Import Section (Hidden by default) -->
@@ -375,6 +378,24 @@
 
             // Scroll to Form
             formEl.scrollIntoView({ behavior: 'smooth' });
+        };
+
+        window.exportToExcel = () => {
+            try {
+                const table = document.getElementById("historyTable");
+                // Clona la tabla para poder eliminar la columna de 'Acciones' sin afectar la vista web
+                const cloneTable = table.cloneNode(true);
+                Array.from(cloneTable.rows).forEach(row => {
+                    if (row.cells.length > 0) row.deleteCell(-1); 
+                });
+                
+                const wb = XLSX.utils.table_to_book(cloneTable, {sheet:"Produccion"});
+                XLSX.writeFile(wb, `Produccion_${new Date().toISOString().slice(0,10)}.xlsx`);
+                showToast("Excel generado y descargado exitosamente.", "success");
+            } catch (e) {
+                console.error(e);
+                showToast("Error al exportar a Excel.", "error");
+            }
         };
 
         window.toggleImport = () => {

@@ -161,7 +161,7 @@
                             <input type="checkbox" name="registros" value="nutricion" id="nutricionCheck">
                             <i class="fa-solid fa-flask" style="color: var(--accent-color);"></i>
                             <strong>Registro de Nutrición / Fertilizantes</strong>
-                            <small>(En desarrollo - Requiere datos)</small>
+                            <small>(Productos, Dosis, Blancos)</small>
                         </label>
                     </div>
                 </div>
@@ -228,6 +228,12 @@
         });
 
         async function generatePDF() {
+            // Check if library is loaded
+            if (!window.jspdf) {
+                console.error("Librería jsPDF no cargada");
+                throw new Error("La librería de PDF no se cargó correctamente. Revisa tu conexión a internet.");
+            }
+
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF();
             const signer = document.getElementById('signerName').value || 'Administrador';
@@ -250,126 +256,189 @@
 
             // 1. REPORTE DE PRODUCCIÓN
             if (document.querySelector('input[value="produccion"]').checked) {
-                doc.setFontSize(14);
-                doc.setTextColor(46, 125, 50);
-                doc.text("1. Registro de Producción", 14, currentY);
-                currentY += 5;
+                try {
+                    doc.setFontSize(14);
+                    doc.setTextColor(46, 125, 50);
+                    doc.text("1. Registro de Producción", 14, currentY);
+                    currentY += 5;
 
-                // Fetch Data Local for MVP (Optimized: In real app, date filters should apply)
-                // Here fetching ALL and JS filtering for simplicity of demonstration
-                const q = query(collection(db, "stats_production"), orderBy("date", "desc"));
-                const snapshot = await getDocs(q);
+                    const q = query(collection(db, "stats_production"), orderBy("date", "desc"));
+                    const snapshot = await getDocs(q);
 
-                const tableData = [];
-                snapshot.forEach(d => {
-                    const data = d.data();
-                    // New date format is full YYYY-MM-DD, old was YYYY-MM
-                    // We try to construct a valid date object
-                    const regDate = new Date(data.date);
+                    const tableData = [];
+                    snapshot.forEach(d => {
+                        const data = d.data();
+                        if (!data.date) return;
 
-                    if (regDate >= threeMonthsAgo && regDate <= today) {
-                        const lote = data.lote || 'Gral';
-                        const total = (data.total || data.kilos || 0).toLocaleString('es-CO');
-                        const exp = (data.export || 0).toLocaleString('es-CO');
-                        const nac = (data.national || 0).toLocaleString('es-CO');
-                        const waste = (data.waste || 0).toLocaleString('es-CO');
+                        // Handle diverse date formats if any
+                        let regDate;
+                        if (data.date.seconds) { // Firestore Timestamp
+                            regDate = data.date.toDate();
+                        } else {
+                            regDate = new Date(data.date);
+                        }
 
-                        tableData.push([data.date, lote, total, exp, nac, waste]);
-                    }
-                });
+                        if (regDate >= threeMonthsAgo && regDate <= today) {
+                            const lote = data.lote || 'Gral';
+                            const total = (data.total || data.kilos || 0).toLocaleString('es-CO');
+                            const exp = (data.export || 0).toLocaleString('es-CO');
+                            const nac = (data.national || 0).toLocaleString('es-CO');
+                            const waste = (data.waste || 0).toLocaleString('es-CO');
 
-                if (tableData.length > 0) {
-                    doc.autoTable({
-                        startY: currentY,
-                        head: [['Fecha', 'Lote', 'Total (Kg)', 'Export.', 'Nac.', 'Desc.']],
-                        body: tableData,
-                        theme: 'striped',
-                        headStyles: { fillColor: [46, 125, 50] } // Green
+                            tableData.push([data.date, lote, total, exp, nac, waste]);
+                        }
                     });
-                    currentY = doc.lastAutoTable.finalY + 15;
-                } else {
-                    doc.setFontSize(10);
-                    doc.setTextColor(150);
-                    doc.text("No hay registros de producción en este periodo.", 14, currentY + 10);
+
+                    if (tableData.length > 0) {
+                        doc.autoTable({
+                            startY: currentY,
+                            head: [['Fecha', 'Lote', 'Total (Kg)', 'Export.', 'Nac.', 'Desc.']],
+                            body: tableData,
+                            theme: 'striped',
+                            headStyles: { fillColor: [46, 125, 50] } // Green
+                        });
+                        currentY = doc.lastAutoTable.finalY + 15;
+                    } else {
+                        doc.setFontSize(10);
+                        doc.setTextColor(150);
+                        doc.text("No hay registros de producción en este periodo.", 14, currentY + 10);
+                        currentY += 20;
+                    }
+                } catch (err) {
+                    console.error("Error en reporte producción:", err);
+                    doc.setTextColor(255, 0, 0);
+                    doc.text("Error al cargar datos de producción.", 14, currentY + 10);
                     currentY += 20;
                 }
             }
 
             // 2. REPORTE SANITARIO
             if (document.querySelector('input[value="sanidad"]').checked) {
-                // Check page space
-                if (currentY > 250) { doc.addPage(); currentY = 20; }
+                try {
+                    // Check page space
+                    if (currentY > 250) { doc.addPage(); currentY = 20; }
 
-                doc.setFontSize(14);
-                doc.setTextColor(211, 47, 47); // Red for sanity
-                doc.text("2. Registro Sanitario (Monitoreo de Plagas)", 14, currentY);
-                currentY += 5;
+                    doc.setFontSize(14);
+                    doc.setTextColor(211, 47, 47); // Red for sanity
+                    doc.text("2. Registro Sanitario (Monitoreo de Plagas)", 14, currentY);
+                    currentY += 5;
 
-                const q = query(collection(db, "stats_sanidad"), orderBy("date", "desc"));
-                const snapshot = await getDocs(q);
+                    const q = query(collection(db, "stats_sanidad"), orderBy("date", "desc"));
+                    const snapshot = await getDocs(q);
 
-                const tableData = [];
-                snapshot.forEach(d => {
-                    const data = d.data();
-                    const regDate = new Date(data.date);
-                    if (regDate >= threeMonthsAgo && regDate <= today) {
-                        tableData.push([data.date, data.plaga, data.evaluados, data.afectados, `${data.incidence}%`]);
-                    }
-                });
+                    const tableData = [];
+                    snapshot.forEach(d => {
+                        const data = d.data();
+                        if (!data.date) return;
 
-                if (tableData.length > 0) {
-                    doc.autoTable({
-                        startY: currentY,
-                        head: [['Fecha', 'Plaga', 'Evaluados', 'Afectados', 'Incidencia']],
-                        body: tableData,
-                        theme: 'striped',
-                        headStyles: { fillColor: [211, 47, 47] } // Red for sanity
+                        let regDate;
+                        if (data.date.seconds) {
+                            regDate = data.date.toDate();
+                        } else {
+                            regDate = new Date(data.date);
+                        }
+
+                        if (regDate >= threeMonthsAgo && regDate <= today) {
+                            tableData.push([data.date, data.plaga, data.evaluados, data.afectados, `${data.incidence}%`]);
+                        }
                     });
-                    currentY = doc.lastAutoTable.finalY + 15;
-                } else {
-                    doc.setFontSize(10);
-                    doc.setTextColor(150);
-                    doc.text("No hay registros sanitarios en este periodo.", 14, currentY + 10);
-                    currentY += 20;
+
+                    if (tableData.length > 0) {
+                        doc.autoTable({
+                            startY: currentY,
+                            head: [['Fecha', 'Plaga', 'Evaluados', 'Afectados', 'Incidencia']],
+                            body: tableData,
+                            theme: 'striped',
+                            headStyles: { fillColor: [211, 47, 47] } // Red for sanity
+                        });
+                        currentY = doc.lastAutoTable.finalY + 15;
+                    } else {
+                        doc.setFontSize(10);
+                        doc.setTextColor(150);
+                        doc.text("No hay registros sanitarios en este periodo.", 14, currentY + 10);
+                        currentY += 20;
+                    }
+                } catch (err) {
+                    console.error("Error en reporte sanidad:", err);
                 }
             }
 
             // 3. REPORTE DE APLICACIONES & NUTRICIÓN
             if (document.querySelector('input[value="nutricion"]').checked) {
-                if (currentY > 250) { doc.addPage(); currentY = 20; }
+                try {
+                    if (currentY > 250) { doc.addPage(); currentY = 20; }
 
-                doc.setFontSize(14);
-                doc.setTextColor(93, 64, 55); // Brown
-                doc.text("3. Registro de Aplicaciones (Fumigación y Nutrición)", 14, currentY);
-                currentY += 5;
+                    doc.setFontSize(14);
+                    doc.setTextColor(93, 64, 55); // Brown
+                    doc.text("3. Registro de Aplicaciones (Fumigación y Nutrición)", 14, currentY);
+                    currentY += 5;
 
-                const q = query(collection(db, "stats_aplicaciones"), orderBy("date", "desc"));
-                const snapshot = await getDocs(q);
+                    const q = query(collection(db, "stats_aplicaciones"), orderBy("date", "desc"));
+                    const snapshot = await getDocs(q);
 
-                const tableData = [];
-                snapshot.forEach(d => {
-                    const data = d.data();
-                    const regDate = new Date(data.date);
-                    if (regDate >= threeMonthsAgo && regDate <= today) {
-                        // Data: date, insumo, lote, dosis, total, target
-                        tableData.push([data.date, data.insumo, data.lote, data.dosis, data.total, data.target]);
-                    }
-                });
+                    const tableData = [];
+                    snapshot.forEach(d => {
+                        const data = d.data();
+                        if (!data.date) return;
 
-                if (tableData.length > 0) {
-                    doc.autoTable({
-                        startY: currentY,
-                        head: [['Fecha', 'Producto', 'Lote', 'Dosis (cc/lt)', 'Total', 'Blanco Bio.']],
-                        body: tableData,
-                        theme: 'striped',
-                        headStyles: { fillColor: [93, 64, 55] } // Brown
+                        let regDate;
+                        if (data.date.seconds) {
+                            regDate = data.date.toDate();
+                        } else {
+                            regDate = new Date(data.date);
+                        }
+
+                        if (regDate >= threeMonthsAgo && regDate <= today) {
+
+                            // Format Date Range if exists
+                            let dateStr = data.date;
+                            if (data.endDate && data.endDate !== data.date) {
+                                dateStr = `${data.date} al ${data.endDate}`;
+                            }
+
+                            // Check for new structure (items array) or old structure (single fields)
+                            if (data.items && Array.isArray(data.items)) {
+                                data.items.forEach(item => {
+                                    tableData.push([
+                                        dateStr,
+                                        item.insumo || 'N/A',
+                                        data.lote,
+                                        item.dosis || '-',
+                                        item.total || '-',
+                                        item.blanco || '-'
+                                    ]);
+                                });
+                            } else {
+                                // Fallback for old single-record data
+                                tableData.push([
+                                    dateStr,
+                                    data.insumo || 'N/A',
+                                    data.lote,
+                                    data.dosis || '-',
+                                    data.total || '-',
+                                    data.target || '-'
+                                ]);
+                            }
+                        }
                     });
-                    currentY = doc.lastAutoTable.finalY + 15;
-                } else {
-                    doc.setFontSize(10);
-                    doc.setTextColor(150);
-                    doc.text("No hay registros de aplicaciones en este periodo.", 14, currentY + 10);
-                    currentY += 20;
+
+                    if (tableData.length > 0) {
+                        doc.autoTable({
+                            startY: currentY,
+                            head: [['Fecha (Inicio - Fin)', 'Producto', 'Lote', 'Dosis', 'Total', 'Blanco Bio.']],
+                            body: tableData,
+                            theme: 'striped',
+                            headStyles: { fillColor: [93, 64, 55] } // Brown
+                        });
+                        currentY = doc.lastAutoTable.finalY + 15;
+                    } else {
+                        doc.setFontSize(10);
+                        doc.setTextColor(150);
+                        doc.text("No hay registros de aplicaciones en este periodo.", 14, currentY + 10);
+                        currentY += 20;
+                    }
+                } catch (err) {
+                    console.error("Error en reporte aplicaciones:", err);
                 }
             }
 
